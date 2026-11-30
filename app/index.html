@@ -259,6 +259,31 @@ kbd {
 .btn-ed.danger { background: #fee2e2; color: #b91c1c; }
 .btn-ed.danger:hover { background: #fecaca; }
 
+/* ─── Steckbrett-Ansicht ──────────────────────────────────── */
+#bb-box {
+  background: #fff; border-radius: 14px; width: min(96vw, 1180px); max-height: 94vh;
+  display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.35); overflow: hidden;
+}
+#bb-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 10px; border-bottom: 1px solid #e2e8f0; }
+#bb-head h2 { font-size: 18px; color: #0f172a; }
+#bb-close { border: none; background: #e2e8f0; color: #334155; border-radius: 6px; width: 36px; height: 36px; font-size: 16px; cursor: pointer; }
+#bb-close:hover { background: #cbd5e1; }
+#bb-main { flex: 1; display: flex; gap: 18px; padding: 14px 20px; overflow: auto; min-height: 0; }
+#bb-fig { flex: 1 1 560px; min-width: 0; }
+#bb-fig svg { display: block; width: 100%; height: auto; max-height: 72vh; touch-action: none; }
+#bb-fig svg g[data-p] { cursor: move; }
+.bb-hint { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+.bb-note.bb-msg { background: #fee2e2; color: #991b1b; }
+#bb-notes { margin-bottom: 10px; }
+#bb-info { flex: 0 1 300px; font-size: 13px; line-height: 1.45; color: #334155; user-select: text; -webkit-user-select: text; }
+#bb-info h4 { font-size: 11px; color: #94a3b8; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+#bb-info ol { padding-left: 20px; }
+#bb-info li { margin: 3px 0; }
+.bb-note { margin-top: 10px; padding: 8px 10px; background: #fef3c7; border-radius: 6px; color: #92400e; }
+#bb-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+#bb-foot .sp { flex: 1; }
+@media (max-width: 800px) { #bb-main { flex-direction: column; } #bb-info { flex-basis: auto; } }
+
 /* ─── Responsive ──────────────────────────────────────────── */
 @media (max-width: 800px) {
   #sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transform: translateX(-100%); box-shadow: 4px 0 24px rgba(0,0,0,0.5); }
@@ -334,6 +359,7 @@ kbd {
           <button id="btn-font-up" class="btn-menu" title="Schrift der markierten Bauteile vergrößern">A+</button>
         </span>
         <button id="btn-fit" class="btn-menu" title="Zeichnung einpassen (0)">Ansicht anpassen</button>
+        <button id="btn-breadboard" class="btn-menu" title="Schaltung auf einem Steckbrett zeigen (mit dem ESP32 aus Kapitel 1)">Steckbrett</button>
         <button id="btn-new" class="btn-menu">Neu</button>
         <button id="btn-load" class="btn-menu">Laden</button>
         <button id="btn-save" class="btn-menu">Speichern</button>
@@ -422,6 +448,18 @@ kbd {
           <li>Löschen: <kbd>Entf</kbd> / <kbd>⌫</kbd> oder der 🗑-Button.</li>
           <li><b>Zoomen:</b> Mausrad, Trackpad (zwei Finger spreizen bzw. zusammenziehen), iPad (zwei Finger spreizen) oder die Knöpfe unten rechts. <kbd>+</kbd> / <kbd>−</kbd> auf der Tastatur gehen auch, <kbd>0</kbd> passt die Ansicht an die Zeichnung an.</li>
           <li><b>Verschieben:</b> <kbd>Leertaste</kbd>+Ziehen oder mittlere Maustaste, am Trackpad mit zwei Fingern schieben, am iPad mit zwei Fingern wischen.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Steckbrett-Ansicht</h3>
+        <ul>
+          <li><b>Steckbrett</b> in der Menüleiste setzt den Schaltplan auf ein Steckbrett mit 17 Fünferreihen, im Stil der Zeichnungen auf py.nitbw.de. Als Mikrocontroller dient das Board <b>ESP32 (py.nitbw.de)</b> aus der Leiste (das Board aus Kapitel 1).</li>
+          <li>Möglich sind Widerstand, Potentiometer, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
+          <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
+          <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
+          <li><b>Von Hand verschieben:</b> Ein Bauteil nach oben oder unten ziehen wechselt seine Zeile; nach links oder rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Eine farbige Fünferreihe in der unteren Hälfte lässt sich seitlich ziehen und tauscht dann den Platz. Die Kabel zum ESP32 werden jedes Mal neu verlegt. Passt etwas danach nicht mehr, wird die Änderung zurückgenommen. <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> bzw. <b>↶ Rückgängig</b> nimmt die letzte Verschiebung zurück, <b>ESP32 drehen</b> dreht das Board um 180°.</li>
+          <li>Bei Transistoren steht die Belegung (z. B. C B E) auf dem Gehäuse. Bei unbekannten Typen bitte im Datenblatt prüfen.</li>
+          <li>Export als SVG oder PNG. <b>Für py.nitbw.de kopieren</b> liefert das SVG mit den Klassen der Seite (ohne eigenen Stil).</li>
         </ul>
       </section>
       <section>
@@ -665,8 +703,9 @@ def({ id: 'button', name: 'Taster', cat: CAT_SW, prefix: 'S', value: '', hint: '
 /* Mikrocontroller-Boards: Pins in der Anordnung der echten Platine (Pins nur, kein Innenleben).
    Beschriftung 'rt' = dreht beim Drehen/Spiegeln mit und bleibt lesbar. */
 function board(o) {
-  /* Ansicht von unten (Pinseite, Board steckt auf dem Breadboard): links und rechts vertauscht */
-  o = Object.assign({}, o, { left: o.right, right: o.left });
+  /* Ansicht von unten (Pinseite, Board steckt auf dem Breadboard): links und rechts vertauscht.
+     Mit top: true Ansicht von oben (wie die Zeichnungen auf py.nitbw.de). */
+  if (!o.top) o = Object.assign({}, o, { left: o.right, right: o.left });
   const n = Math.max(o.left.length, o.right.length), y0 = -Math.floor(n / 2) * 20, yN = y0 + (n - 1) * 20;
   const yt = y0 - 34, yb = yN + 26;
   const prims = [R(-80, yt, 160, yb - yt), T(0, y0 - 16, o.title, { size: 13, anchor: 'middle', rt: 1 })];
@@ -689,6 +728,19 @@ function boardPreview(chip) {
 }
 const mcu = (id, name, hint, title, left, right, usb, chip) =>
   def(Object.assign({ id, name, cat: CAT_MCU, prefix: 'MC', value: '', hint, preview: boardPreview(chip) }, board({ title, left, right, usb })));
+
+/* ESP32-Board aus Kapitel 1 von py.nitbw.de (zwei Stiftleisten mit je 18 Pins, Ansicht von oben).
+   Auf dem Steckbrett liegt es waagerecht mit USB links: BB_OBEN ist die obere Leiste, BB_UNTEN die untere,
+   jeweils von links (USB) nach rechts. Im Schaltplan steht es senkrecht mit USB oben: rechts BB_OBEN, links BB_UNTEN.
+   Einzige Board-Vorlage für die Steckbrett-Ansicht (siehe unten). */
+const BB_ESP = 'mcu_esp32_nit';
+const BB_OBEN = ['5V', 'GND', '3V3', '0', '4', '2', '15', '13', '12', '14', '27', '33', '32', '26', '25', '39', '36', 'GND'];
+const BB_UNTEN = ['3V3', 'GND', 'En', '37', '38', '34', '35', '1', '3', '9', '10', '5', '7', '8', '19', '22', '21', '20'];
+const bbPinName = n => n === 'En' ? 'EN' : n === '1' ? 'TX (1)' : n === '3' ? 'RX (3)' : /^\d+$/.test(n) ? 'IO' + n : n;
+def(Object.assign({ id: BB_ESP, name: 'ESP32 (py.nitbw.de)', cat: CAT_MCU, prefix: 'MC', value: '',
+  hint: '2×18 Pins wie in Kapitel 1, für die Steckbrett-Ansicht', preview: boardPreview([-10, -10, 26, 20]),
+  bbPins: BB_UNTEN.map((_, k) => ['u', k]).concat(BB_OBEN.map((_, k) => ['o', k])) },
+  board({ title: 'ESP32', left: BB_UNTEN.map(bbPinName), right: BB_OBEN.map(bbPinName), usb: 'top', top: true })));
 
 /* Espressif ESP32-PICO-KIT (V1/V4, 2x20 Pins): links Leiste J2, rechts J3 (je Pin 1 oben), USB unten, Ansicht von unten */
 mcu('mcu_esp32_pico_kit', 'ESP32 PICO-KIT V1', 'PICO-KIT, 40 Pins, USB unten', 'ESP32 PICO-KIT',
@@ -2099,8 +2151,1087 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════════════════════════════════════════════════════
+   Steckbrett-Ansicht
+   Zeichenstil wie scripts/make_brett_svg.py von py.nitbw.de: Steckbrett mit 17 Fünferreihen
+   (oben a–e, unten f–j), darunter das ESP32-Board aus Kapitel 1. Steckbrett und Stiftleisten haben
+   dasselbe Rastermaß (22 Einheiten = 2,54 mm): Pin k der oberen Leiste liegt unter Fünferreihe k+1.
+   Ablauf: Knoten (Netze) aus dem Schaltplan lesen → jedem Knoten eine Fünferreihe geben
+   (Simulated Annealing) → Bauteile in die Reihen packen → Kabel zum Board legen → SVG.
+   Zeilen intern als d = 0 … 9 vom ESP32 aus gezählt: d = 0 ist j, d = 4 ist f, d = 5 ist e, d = 9 ist a.
+   ══════════════════════════════════════════════════════════════ */
+const BB_ROWS = 'abcdefghij';
+const bbHole = (d, c) => BB_ROWS[9 - d] + c;
+const bf = v => String(+(+v).toFixed(3));
+const BB_FARBE = { schwarz: '#111827', braun: '#7c3f16', rot: '#dc2626', orange: '#ea580c', gelb: '#facc15', gruen: '#16a34a',
+  blau: '#2563eb', violett: '#7c3aed', grau: '#6b7280', weiss: '#f8fafc', gold: '#b8860b', silber: '#c0c0c0' };
+const BB_RING = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'gruen', 'blau', 'violett', 'grau', 'weiss'];
+const BB_KABEL = { gnd: 'schwarzes', vcc: 'rotes', a: 'blaues', b: 'grünes', c: 'oranges', d: 'lila' };
+const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: 'kerko', elko: 'elko', led: 'led',
+  phototransistor: 'foto', npn: 'to92', pnp: 'to92', nmos: 'to92', pmos: 'to92', poti: 'poti', button: 'taster', switch: 'schalter',
+  opv: 'dip', opv2: 'dip' };
+/* Zeilen, in denen ein Bauteil am liebsten steckt (in dieser Reihenfolge probiert). Hohe Bauteile (seitlich
+   gezeichnet) verdecken die zwei Zeilen darüber; Zeile e (d = 5) bleibt frei für Brücken über den Mittelsteg. */
+const BB_PREF = { axial: [2, 1, 3, 4, 0, 7, 8, 6, 9], schalter: [2, 1, 3, 4, 0, 7, 8, 6, 9], to92: [3, 2, 1, 4, 0, 7, 8, 6, 9],
+  poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0, 7, 8, 6, 9], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
+  elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
+const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2 };
+const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5 };
+/* OPV im DIP-8-Gehäuse: Pin → Anschluss im Schaltplan. Einfach-OPV (TL081, LM741 …) oder Doppel-OPV (LM358 …, Teil A) */
+const BB_DIP_SINGLE = { 2: 'IN−', 3: 'IN+', 4: 'V−', 6: 'OUT', 7: 'V+' };
+const BB_DIP_DUAL = { 1: 'OUT', 2: 'IN−', 3: 'IN+', 4: 'V−', 8: 'V+' };
+const BB_DUAL = /358|2904|TL0[6-8]2|MCP60[0-9]2|5532|4558|1458|OPA2|LM833|TLV2/i;
+/* Kosten für den Abstand der beiden Beine (in Fünferreihen) */
+const BB_SPAN = {
+  axial: s => s === 1 ? 600 : s === 2 ? 40 : s <= 5 ? 0 : 25 * (s - 5),
+  bruecke: s => 120 + (s <= 4 ? 0 : 15 * (s - 4)),
+  led: s => 600 * (s - 1), foto: s => 600 * (s - 1),
+  elko: s => s <= 2 ? 10 * (s - 1) : 300 * (s - 2), kerko: s => s <= 2 ? 10 * (s - 1) : 300 * (s - 2),
+  schalter: s => 200 * (s - 1), taster: s => 3000 * Math.abs(s - 2)
+};
+/* Anschlussbelegung von links nach rechts, flache Seite (TO-92) bzw. Beschriftung (TO-220) zum Betrachter */
+const BB_PINOUT = { BC546: 'CBE', BC547: 'CBE', BC548: 'CBE', BC549: 'CBE', BC556: 'CBE', BC557: 'CBE', BC558: 'CBE', BC559: 'CBE',
+  BC337: 'CBE', BC327: 'CBE', '2N2222': 'EBC', '2N2222A': 'EBC', '2N2907': 'EBC', '2N2907A': 'EBC', '2N3904': 'EBC', '2N3906': 'EBC',
+  BD139: 'ECB', BD140: 'ECB', BS170: 'DGS', '2N7000': 'SGD', IRLZ44N: 'GDS', IRLZ34N: 'GDS', IRF540: 'GDS', IRF540N: 'GDS',
+  IRF520: 'GDS', IRF9540: 'GDS', IRF9540N: 'GDS', IRF4905: 'GDS', IRLB8721: 'GDS' };
+const BB_TO220 = /^(IR[A-Z]*\d|BD1[34])/;
+
+function bbVolt(s) {
+  s = String(s || ''); if (/[−-]/.test(s)) return null;
+  const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? parseFloat(m[1].replace(',', '.')) : null;
+}
+function bbOhm(s) {
+  s = String(s || '').replace(/\s/g, '').replace(',', '.').replace(/Ω|ohm/gi, '');
+  let m = /^(\d+)([RKM])(\d+)$/i.exec(s);
+  if (m) return parseFloat(m[1] + '.' + m[3]) * { r: 1, k: 1e3, m: 1e6 }[m[2].toLowerCase()];
+  m = /^(\d*\.?\d+)([kKM]?)$/.exec(s);
+  return m ? parseFloat(m[1]) * { '': 1, k: 1e3, K: 1e3, M: 1e6 }[m[2]] : null;
+}
+function bbRinge(v) {
+  if (!v || v < 1) return null;
+  let e = Math.floor(Math.log10(v) + 1e-9) - 1, m = Math.round(v / Math.pow(10, e));
+  if (m >= 100) { m = 10; e++; }
+  const mult = e === -1 ? 'gold' : BB_RING[e];
+  return mult ? [BB_RING[Math.floor(m / 10)], BB_RING[m % 10], mult, 'gold'] : null;
+}
+function bbKerkoCode(s) {
+  s = String(s || '').replace(/\s/g, '').replace(',', '.');
+  const m = /^(\d*\.?\d+)([pnuµm]?)F?$/i.exec(s); if (!m) return '';
+  const pf = Math.round(parseFloat(m[1]) * { '': 1e12, p: 1, n: 1e3, u: 1e6, 'µ': 1e6, m: 1e9 }[m[2].toLowerCase()]);
+  if (!(pf > 0)) return '';
+  if (pf < 100) return String(pf);
+  const e = Math.floor(Math.log10(pf) + 1e-9) - 1;
+  return String(Math.round(pf / Math.pow(10, e))) + e;
+}
+function bbLedFarbe(v) {
+  v = String(v || '').toLowerCase();
+  if (/gr(ü|ue|u)n|green/.test(v)) return ['#22c55e', '#16a34a', '#166534', '#bbf7d0'];
+  if (/gelb|yellow/.test(v)) return ['#fde047', '#eab308', '#a16207', '#fef9c3'];
+  if (/blau|blue/.test(v)) return ['#3b82f6', '#2563eb', '#1e3a8a', '#bfdbfe'];
+  if (/wei|white/.test(v)) return ['#f8fafc', '#e2e8f0', '#94a3b8', '#ffffff'];
+  if (/orange/.test(v)) return ['#fb923c', '#ea580c', '#9a3412', '#fed7aa'];
+  return ['#ef4444', '#dc2626', '#991b1b', '#fecaca'];
+}
+function bbPinout(type, value) {
+  const v = String(value || '').toUpperCase().replace(/\s/g, '');
+  let order = BB_PINOUT[v] || BB_PINOUT[v.replace(/[ABC]$/, '')], unknown = false;
+  const mos = type === 'nmos' || type === 'pmos';
+  if (!order) { order = mos ? 'DGS' : 'CBE'; unknown = true; }
+  return { order, unknown, to220: BB_TO220.test(v) };
+}
+
+/* ── 1. Schaltplan lesen ─────────────────────────────────────── */
+function bbAnalyse() {
+  const errs = [], notes = [];
+  const items = doc.comps.map(c => ({ c, d: defOf(c) })).filter(o => o.d);
+  const mcus = items.filter(o => o.d.cat === CAT_MCU);
+  const esps = mcus.filter(o => o.d.id === BB_ESP), esp = esps[0] || null;
+  mcus.forEach(o => { if (o.d.id !== BB_ESP) errs.push(`„${o.d.name}“: Die Steckbrett-Ansicht kennt bisher nur das Board „ESP32 (py.nitbw.de)“.`); });
+  if (esps.length > 1) errs.push('Bitte nur ein ESP32-Board in den Schaltplan setzen.');
+
+  const par = new Map();
+  const find = k => {
+    if (!par.has(k)) par.set(k, k);
+    let r = k; while (par.get(r) !== r) r = par.get(r);
+    while (par.get(k) !== r) { const n = par.get(k); par.set(k, r); k = n; }
+    return r;
+  };
+  const uni = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) par.set(ra, rb); };
+  const pk = (x, y) => Math.round(x) + ',' + Math.round(y);
+  const key = (c, i) => c.id + ':' + i;
+  const pins = allPins();
+  pins.forEach(p => uni(key(p.c, p.i), pk(p.x, p.y)));
+  for (const w of doc.wires) for (let i = 1; i < w.pts.length; i++) uni(pk(w.pts[0][0], w.pts[0][1]), pk(w.pts[i][0], w.pts[i][1]));
+  /* Anschlüsse und Leitungsenden, die auf einer anderen Leitung liegen (T-Abzweig) */
+  const ends = pins.map(p => [p.x, p.y]);
+  doc.wires.forEach(w => ends.push(w.pts[0], w.pts[w.pts.length - 1]));
+  for (const q of ends) for (const w of doc.wires) {
+    for (let i = 0; i < w.pts.length - 1; i++) {
+      if (segDist({ x: q[0], y: q[1] }, w.pts[i], w.pts[i + 1]) < 0.5) { uni(pk(q[0], q[1]), pk(w.pts[0][0], w.pts[0][1])); break; }
+    }
+  }
+  /* Masse-Symbole sind ein Knoten, Schienen mit gleicher Spannung auch; +3,3 V und +5 V hängen am ESP32 */
+  for (const { c, d } of items) {
+    if (c.type === 'gnd' || c.type === 'gndrail') d.pins.forEach((_, i) => uni(key(c, i), '#GND'));
+    else if (c.type === 'rail') {
+      const v = bbVolt(c.value);
+      let k = '#U:' + String(c.value || '?').replace(/\s+/g, '');
+      if (esp && v === 3.3) k = '#3V3'; else if (esp && v === 5) k = '#5V';
+      d.pins.forEach((_, i) => uni(key(c, i), k));
+    }
+  }
+  if (esp) esp.d.pins.forEach((pn, i) => { if (['GND', '3V3', '5V'].includes(pn.name)) uni(key(esp.c, i), '#' + pn.name); });
+
+  /* wie viele Anschlüsse hängen an einem Knoten (für unbenutzte OPV-Pins) */
+  const pinCount = new Map();
+  pins.forEach(p => { const r = find(key(p.c, p.i)); pinCount.set(r, (pinCount.get(r) || 0) + 1); });
+  /* Bauteile, die aufs Brett kommen; legs = Anschlüsse in der Reihenfolge, in der sie nebeneinander stecken */
+  const parts = [];
+  for (const { c, d } of items) {
+    if (d.cat === CAT_MCU || ['rail', 'gndrail', 'gnd', 'terminal'].includes(c.type)) continue;
+    const kind = BB_KIND[c.type] || (d.custom ? 'modul' : null);
+    const title = d.name + (c.value ? ' ' + c.value : '') + (c.label ? ` (${c.label})` : '');
+    if (!kind) { errs.push(`${title}: Für dieses Bauteil gibt es noch keine Steckbrett-Zeichnung.`); continue; }
+    const idx = n => d.pins.findIndex(p => p.name === n);
+    let legs, letters = null, pinout = null;
+    switch (kind) {
+      case 'axial': legs = c.type === 'diode' ? [idx('A'), idx('K')] : [0, 1]; break;
+      case 'elko': legs = [idx('+'), idx('−')]; break;
+      case 'led': legs = [idx('K'), idx('A')]; break;
+      case 'foto': legs = [idx('C'), idx('E')]; letters = 'CE'; break;
+      case 'poti': legs = [idx('A'), idx('W'), idx('B')]; letters = 'AWB'; break;
+      case 'to92':
+        pinout = bbPinout(c.type, c.value); letters = pinout.order; legs = [...letters].map(idx);
+        if (pinout.unknown) notes.push(`${title}: Anschlussbelegung unbekannt, gezeichnet ist ${[...letters].join('-')}. Bitte im Datenblatt prüfen.`);
+        break;
+      case 'dip': legs = []; break;
+      case 'modul':
+        if (!d.pins.length || d.pins.length > 12) { errs.push(`${title}: Ein eigenes Bauteil braucht 1 bis 12 Anschlüsse, um als Modul aufs Brett zu passen.`); continue; }
+        legs = d.pins.map((_, i) => i); break;
+      default: legs = [0, 1];
+    }
+    if (kind === 'dip') {
+      /* Pins 1–4 unten (Zeile f, links nach rechts), Pins 8–5 oben (Zeile e); Kerbe links.
+         Unbenutzte Pins halten ihre Fünferreihe frei (eigener leerer Knoten). Oben liegende Pins bekommen
+         ein Kabel (Sprung) zu ihrem Knoten; zwei verbundene Pins unten bekommen eine Brücke. */
+      const dual = BB_DUAL.test(c.value || ''), map = dual ? BB_DIP_DUAL : BB_DIP_SINGLE;
+      const pinIdx = no => map[no] ? idx(map[no]) : -1;
+      const used = r => pinCount.get(r) > 1;
+      const roots = [], dups = [];
+      [1, 2, 3, 4].forEach(no => {
+        const i = pinIdx(no); let r = i >= 0 ? find(key(c, i)) : null;
+        if (r && !used(r) && /^V/.test(map[no])) notes.push(`${title}: ${map[no]} (Pin ${no}) ist im Schaltplan nicht angeschlossen.`);
+        if (!r || !used(r)) r = 'nc:' + c.id + ':' + no;
+        else if (roots.includes(r)) { dups.push([r, r + '#' + no]); r = r + '#' + no; }
+        roots.push(r);
+      });
+      const part = { c, d, kind, legs: [], roots, title, dual, map, dups };
+      parts.push(part);
+      [8, 7, 6, 5].forEach((no, pos) => {
+        const i = pinIdx(no); if (i < 0) { if (map[no]) notes.push(`${title}: ${map[no]} (Pin ${no}) fehlt im Symbol – bitte auf dem Brett selbst anschließen.`); return; }
+        const r = find(key(c, i));
+        if (!used(r)) { notes.push(`${title}: ${map[no]} (Pin ${no}) ist im Schaltplan nicht angeschlossen.`); return; }
+        parts.push({ kind: 'sprung', roots: [r], dipPart: part, pos, pinNo: no, pinName: map[no], title: 'Kabel' });
+      });
+      continue;
+    }
+    if (legs.some(i => i < 0)) { errs.push(`${title}: Anschlüsse nicht gefunden.`); continue; }
+    const roots = legs.map(i => find(key(c, i)));
+    if (new Set(roots).size < roots.length) { notes.push(`${title} fehlt in der Zeichnung: Zwei seiner Anschlüsse hängen am selben Knoten.`); continue; }
+    parts.push({ c, d, kind, legs, roots, letters, pinout, title });
+  }
+  parts.sort((a, b) => BB_ORDER[a.kind] - BB_ORDER[b.kind]);
+
+  /* Knoten mit mindestens einem Bauteilbein; src = woher das Kabel kommt (ESP32-Pin oder Klemme) */
+  const netIx = new Map(), nets = [], ext = [];
+  const extIx = (label, rail) => { let i = ext.findIndex(e => e.label === label); if (i < 0) { i = ext.length; ext.push({ label, rail }); } return i; };
+  for (const p of parts) p.nets = p.roots.map(r => {
+    if (!netIx.has(r)) { netIx.set(r, nets.length); nets.push({ root: r, dummy: /^nc:/.test(r) }); }
+    return netIx.get(r);
+  });
+  parts.forEach(p => {
+    if (p.kind === 'sprung') p.dip = parts.indexOf(p.dipPart);
+    if (p.kind === 'dip') p.dups.forEach(([a, b]) => parts.push({ kind: 'bruecke', nets: [netIx.get(a), netIx.get(b)], title: 'Brücke' }));
+  });
+  let iInt = 0;
+  for (const n of nets) {
+    n.gnd = par.has('#GND') && find('#GND') === n.root;
+    n.src = null;
+    if (esp) {
+      const names = [];
+      esp.d.pins.forEach((pn, i) => { if (find(key(esp.c, i)) === n.root && !names.includes(pn.name)) names.push(pn.name); });
+      if (names.length) {
+        if (names.length > 1) notes.push(`Die ESP32-Pins ${names.join(', ')} sind direkt verbunden; gezeichnet ist nur das Kabel von ${names[0]}.`);
+        const nm = names[0];
+        n.src = { name: nm, cands: [] };
+        esp.d.pins.forEach((pn, i) => { if (pn.name === nm) n.src.cands.push({ type: 'mcu', hdr: esp.d.bbPins[i][0], k: esp.d.bbPins[i][1] }); });
+      }
+    }
+    if (!n.src) {
+      const labels = [];
+      if (n.gnd) labels.push({ l: 'GND', rail: true });
+      for (const { c, d } of items) {
+        if (c.type === 'rail' && d.pins.some((_, i) => find(key(c, i)) === n.root)) labels.push({ l: c.value || 'U', rail: true });
+        if (c.type === 'terminal' && find(key(c, 0)) === n.root) labels.push({ l: c.value || 'Anschluss', rail: false });
+      }
+      const u = labels.filter((o, i) => labels.findIndex(q => q.l === o.l) === i);
+      if (u.length) {
+        n.src = { name: u[0].l, ext: true, cands: [{ type: 'ext', i: extIx(u[0].l, u[0].rail) }] };
+        if (u.length > 1) notes.push(`„${u.map(o => o.l).join('“ und „')}“ sind verbunden; gezeichnet ist nur der Anschluss „${u[0].l}“.`);
+      }
+    }
+    const nm = n.src ? n.src.name : null, extRail = n.src && n.src.ext && ext[n.src.cands[0].i].rail;
+    n.cls = n.gnd || nm === 'GND' ? 'gnd'
+      : nm === '3V3' || nm === '5V' || extRail ? 'vcc'
+      : nm === 'IO21' ? 'a' : nm === 'IO22' ? 'b'
+      : n.src ? (n.src.ext ? 'd' : 'c') : null;
+    n.zone = n.dummy ? null : n.cls || ['a', 'd', 'b'][iInt++ % 3];
+  }
+  /* Mit ESP32 und Klemme: Minus der Klemme an GND (gemeinsame Masse). Das zweite Kabel steckt in Zeile i
+     derselben Fünferreihe wie das GND-Kabel vom ESP32. */
+  const gi = nets.findIndex(n => n.src && n.src.name === 'GND');
+  if (esp && ext.length && gi >= 0 && !ext.some(e => e.label === 'GND'))
+    nets[gi].src2 = { name: 'GND', ext: true, cands: [{ type: 'ext', i: extIx('GND', true) }] };
+  if (!parts.length && !errs.length) errs.push('Im Schaltplan gibt es keine Bauteile, die aufs Steckbrett kommen.');
+  return { errs, notes, parts, nets, ext, esp };
+}
+
+/* ── 2. Geometrie ─────────────────────────────────────────────── */
+function bbGeom(A, NC, nL, rot, topPad) {
+  const bx = 114, by = 12 + topPad;
+  const hyR = r => { const i = BB_ROWS.indexOf(r); return by + 34 + 22 * i + (i >= 5 ? 22 : 0); };
+  const bottom = by + 286, L = Math.max(nL, 1);
+  const gap = Math.max(42, 16 + 9 * (L - 1) + 18);
+  const ch0 = bottom + gap - 18 - 9 * (L - 1), ex = bx + 12, ey = bottom + gap;
+  return {
+    NC, bx, by, rot, bottom, ex, ey, hyR, hasEsp: !!A.esp,
+    hx: c => bx + 30 + 22 * (c - 1), yd: d => hyR(BB_ROWS[9 - d]),
+    pinY: ey + 16, farPinY: ey + 94,
+    chY: l => ch0 + 9 * l, botY: l => ey + 122 + 9 * l,
+    leftX: l => ex - 24 - 9 * l, rightX: l => ex + 422 + 9 * l,
+    slotX: s => ex + 18 + 22 * s,
+    extX: i => ex + 18 + 22 * ((A.esp ? 21 : 0) + i)
+  };
+}
+function bbCandPos(cd, G) {
+  if (cd.type === 'ext') return { x: G.extX(cd.i), near: true };
+  const near = (cd.hdr === 'o') !== G.rot, s = G.rot ? 17 - cd.k : cd.k;
+  return { x: G.slotX(s), near, s, row: near ? 'n' : 'f' };
+}
+
+/* ── 3. Kabel vom Board zum Brett ─────────────────────────────── */
+function bbSegs(pl) {
+  const s = [];
+  for (let i = 0; i < pl.length - 1; i++) {
+    const a = pl[i], b = pl[i + 1];
+    if (Math.abs(a[0] - b[0]) > 0.1 || Math.abs(a[1] - b[1]) > 0.1) s.push([a[0], a[1], b[0], b[1]]);
+  }
+  return s;
+}
+function bbOverlap(a1, a2, b1, b2) { return Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2)) > 0.5; }
+function bbSegCross(a, b) {
+  const ah = Math.abs(a[1] - a[3]) < 0.1, bh = Math.abs(b[1] - b[3]) < 0.1;
+  if (ah !== bh) {
+    const h = ah ? a : b, v = ah ? b : a;
+    return v[0] > Math.min(h[0], h[2]) + 0.5 && v[0] < Math.max(h[0], h[2]) - 0.5 &&
+           h[1] > Math.min(v[1], v[3]) + 0.5 && h[1] < Math.max(v[1], v[3]) - 0.5 ? 1 : 0;
+  }
+  if (ah) return Math.abs(a[1] - b[1]) < 0.5 && bbOverlap(a[0], a[2], b[0], b[2]) ? 1 : 0;
+  return Math.abs(a[0] - b[0]) < 0.5 && bbOverlap(a[1], a[3], b[1], b[3]) ? 1 : 0;
+}
+function bbCross(P, Q) { let n = 0; for (const a of bbSegs(P)) for (const b of bbSegs(Q)) n += bbSegCross(a, b); return n; }
+/* Kabel von unten gerade in Zeile j; sonst mit einem Knick in einer eigenen Höhe zwischen Brett und Board.
+   Kabel von der hinteren Stiftleiste laufen außen um das Board herum. Die Reihenfolge der Höhen wird so
+   gewählt, dass sich möglichst wenig kreuzt. */
+function bbRoute(ws, G) {
+  const poly0 = (w, l) => {
+    if (w.near && Math.abs(w.xs - w.xt) < 1) return [[w.xs, G.pinY], [w.xt, w.yt]];
+    if (w.near) return [[w.xs, G.pinY], [w.xs, G.chY(l)], [w.xt, G.chY(l)], [w.xt, w.yt]];
+    const L0 = G.leftX(0), R0 = G.rightX(0);
+    const sx = (w.xs - L0) + Math.abs(w.xt - L0) <= (R0 - w.xs) + Math.abs(R0 - w.xt) ? G.leftX(l) : G.rightX(l);
+    return [[w.xs, G.farPinY], [w.xs, G.botY(l)], [sx, G.botY(l)], [sx, G.chY(l)], [w.xt, G.chY(l)], [w.xt, w.yt]];
+  };
+  /* zweites Kabel in dieselbe Reihe: läuft zwischen den Spalten hoch und knickt in Zeile i ins Loch */
+  const poly = (w, l) => { const pl = poly0(w, l); if (w.xh != null) pl.push([w.xh, w.yt]); return pl; };
+  const bent = [];
+  ws.forEach((w, i) => { if (!(w.near && Math.abs(w.xs - w.xt) < 1)) bent.push(i); });
+  const sc = new Map(bent.map(i => [i, 0]));
+  for (let a = 0; a < bent.length; a++) for (let b = a + 1; b < bent.length; b++) {
+    const i = bent[a], j = bent[b];
+    const c1 = bbCross(poly(ws[i], 0), poly(ws[j], 1)), c2 = bbCross(poly(ws[i], 1), poly(ws[j], 0));
+    if (c1 < c2) sc.set(i, sc.get(i) + 1); else if (c2 < c1) sc.set(j, sc.get(j) + 1);
+  }
+  const lvl = new Map(bent.slice().sort((a, b) => sc.get(b) - sc.get(a) || a - b).map((i, r) => [i, r]));
+  const polys = ws.map((w, i) => poly(w, lvl.has(i) ? lvl.get(i) : 0));
+  let cross = 0;
+  for (let i = 0; i < polys.length; i++) for (let j = i + 1; j < polys.length; j++) cross += bbCross(polys[i], polys[j]);
+  return { polys, cross, nL: bent.length };
+}
+
+/* ── 4. Bauteile in die Zeilen packen ─────────────────────────── */
+function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
+  /* pins: von Hand gesetzte Zeilen (Bauteil → d); diese Bauteile kommen zuerst und nur in ihre Zeile */
+  const parts = pins && pins.size ? A.parts.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : A.parts;
+  const occ = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));
+  const far = new Array(NC + 2).fill(-1);   // Knoten, dem die obere Fünferreihe (a–e) gehört
+  for (const c of wireCols) occ[0][c] = 1;
+  for (const c of wireCols2 || []) { occ[0][c] = 1; occ[1][c] = 1; }
+  const inB = c => c >= 1 && c <= NC;
+  const free = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (!inB(c) || occ[d][c]) return false; return true; };
+  const freeSoft = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (inB(c) && occ[d][c]) return false; return true; };
+  const mark = (d, lo, hi) => { if (d > 9) return; for (let c = lo; c <= hi; c++) if (inB(c)) occ[d][c] = 1; };
+  const out = [], bridges = [];
+  let cost = 0;
+  const failed = [], dipAt = new Map();   // OPV (Index in A.parts) → erste Spalte
+  for (const p of parts) {
+    const cs = p.nets.map(n => cols[n]), lo = Math.min(...cs), hi = Math.max(...cs);
+    if (cs.length > 2) {
+      const dir = Math.sign(cs[1] - cs[0]);
+      if (!dir || (p.kind === 'dip' && dir < 0) || cs.some((c, i) => i && c - cs[i - 1] !== dir)) { failed.push(p); continue; }
+    }
+    if (p.kind === 'dip') {
+      if (!free(4, lo, hi) || !free(5, lo, hi) || far.slice(lo, hi + 1).some(x => x !== -1)) { failed.push(p); continue; }
+      mark(4, lo, hi); mark(5, lo, hi);
+      for (let c = lo; c <= hi; c++) far[c] = -3;   // obere Reihen gehören den Pins 8–5
+      dipAt.set(p.dip != null ? p.dip : A.parts.indexOf(p), lo);
+      out.push({ p, cs, d: 4 }); continue;
+    }
+    if (p.kind === 'sprung') {
+      const c0 = dipAt.get(p.dip), m = cs[0];
+      if (c0 == null) { failed.push(p); continue; }
+      const k = c0 + p.pos;
+      const dn = (pins && pins.has(p) ? [pins.get(p)] : [4, 3, 2, 1, 0]).find(d => d <= 4 && free(d, m, m));
+      const df = [6, 7, 8, 9].find(d => free(d, k, k));
+      if (dn == null || df == null) { failed.push(p); continue; }
+      mark(dn, m, m); mark(df, k, k);
+      out.push({ p, cs, d: dn, df, k }); continue;
+    }
+    if (p.kind === 'taster') {
+      const [c1, c2] = cs, [n1, n2] = p.nets;
+      if (hi - lo !== 2 || !free(4, lo, hi) || !free(5, lo, hi) || (far[c1] !== -1 && far[c1] !== n1) || (far[c2] !== -1 && far[c2] !== n2)) { failed.push(p); continue; }
+      mark(4, lo, hi); mark(5, lo, hi); far[c1] = n1; far[c2] = n2;
+      out.push({ p, cs, d: 4 }); continue;
+    }
+    if (p.kind === 'modul') {
+      let ok = true;
+      for (let d = 2; d <= 6; d++) if (!free(d, lo, hi) || (d > 2 && !freeSoft(d, lo - 1, lo - 1)) || (d > 2 && !freeSoft(d, hi + 1, hi + 1))) ok = false;
+      if (!ok) { failed.push(p); continue; }
+      for (let d = 2; d <= 6; d++) mark(d, lo - (d > 2 ? 1 : 0), hi + (d > 2 ? 1 : 0));
+      out.push({ p, cs, d: 2 }); continue;
+    }
+    const pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind], tall = BB_TALL[p.kind] || 0;
+    let placed = false;
+    for (let i = 0; i < pref.length && !placed; i++) {
+      const d = pref[i];
+      if (!free(d, lo, hi)) continue;
+      let ok = true;
+      for (let t = 1; t <= tall; t++) if (!free(d + t, lo, hi) && d + t <= 9) ok = false;
+      const need = [];
+      if (ok && d >= 5) {
+        cs.forEach((c, j) => {
+          const n = p.nets[j];
+          if (far[c] === n) return;
+          if (far[c] !== -1 || occ[4][c] || occ[5][c] || need.some(q => q[0] === c)) ok = false; else need.push([c, n]);
+        });
+      }
+      if (d === 5 && need.length) ok = false;   // Brücke über den Mittelsteg braucht das Loch in Zeile e
+      if (!ok) continue;
+      need.forEach(([c, n]) => { far[c] = n; occ[4][c] = occ[5][c] = 1; bridges.push({ c, n }); cost += 150; });
+      mark(d, lo, hi);
+      for (let t = 1; t <= tall; t++) mark(d + t, lo, hi);
+      out.push({ p, cs, d });
+      cost += i * 3; placed = true;
+    }
+    if (!placed) failed.push(p);
+  }
+  return { out, bridges, far, failed, fail: failed.length, cost: cost + failed.length * BB_FAIL };
+}
+const BB_FAIL = 8000;
+
+/* ── 5. Bewertung und Suche ───────────────────────────────────── */
+function bbEval(A, cols, G, memo, pins) {
+  let cost = 0;
+  for (const p of A.parts) {
+    const cs = p.nets.map(n => cols[n]);
+    if (p.kind === 'sprung') { cost += 40 + 12 * Math.abs(cs[0] - (cols[A.parts[p.dip].nets[0]] + p.pos)); continue; }
+    if (cs.length === 2) { if (BB_SPAN[p.kind]) cost += BB_SPAN[p.kind](Math.abs(cs[0] - cs[1])); }
+    else {
+      let fw = 0, bw = 0;
+      for (let i = 1; i < cs.length; i++) { fw += Math.abs(cs[i] - cs[i - 1] - 1); bw += Math.abs(cs[i] - cs[i - 1] + 1); }
+      cost += 3000 * (p.kind === 'dip' ? fw : Math.min(fw, bw));
+    }
+  }
+  const ws = [];
+  const wire = (i, src, second) => {
+    const xh = G.hx(cols[i]), xt = second ? xh + 11 : xh;
+    let best = null, bc = 1e9;
+    for (const cd of src.cands) {
+      const q = bbCandPos(cd, G), dx = Math.abs(q.x - xt);
+      const cc = (dx < 1 ? 0 : 20 + 5 * dx / 22) + (q.near ? 0 : 150);
+      if (cc < bc) { bc = cc; best = { cd, q }; }
+    }
+    cost += bc;
+    ws.push({ net: i, cd: best.cd, q: best.q, xs: best.q.x, near: best.q.near, xt, xh: second ? xh : null, yt: G.yd(second ? 1 : 0), cls: A.nets[i].cls, second });
+  };
+  A.nets.forEach((n, i) => { if (n.src) wire(i, n.src, false); if (n.src2) wire(i, n.src2, true); });
+  const pack = bbPack(A, cols, G.NC, ws.filter(w => !w.second).map(w => cols[w.net]), ws.filter(w => w.second).map(w => cols[w.net]), pins);
+  let route;
+  if (memo) {
+    const k = ws.map(w => w.xs + (w.near ? 'n' : 'f') + w.xt).join(';');
+    route = memo.get(k);
+    if (!route) { route = bbRoute(ws, G); memo.set(k, route); }
+  } else route = bbRoute(ws, G);
+  cost += pack.cost + 700 * route.cross;
+  cost += 2 * (Math.max(...cols) - Math.min(...cols));
+  return { cost, pack, ws, route };
+}
+function bbRng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/* Simulated Annealing über die Zuordnung Knoten → Fünferreihe. Züge: einen Knoten in eine andere Reihe
+   (mit Tausch), oder alle Knoten eines Bauteils mit 3+ Beinen nebeneinander setzen. */
+function bbAnneal(A, G, rnd, IT, memo, avoid) {
+  /* schon gezeigte Anordnungen (Knopf „Andere Anordnung“) kosten extra */
+  const costOf = cols => bbEval(A, cols, G, memo).cost + (avoid && avoid.has(cols.join(',')) ? 5000 : 0);
+  const m = A.nets.length, NC = G.NC;
+  let cols = new Array(m).fill(0), taken = new Array(NC + 2).fill(-1);
+  const put = (n, c) => { const old = cols[n], o = taken[c]; if (old === c) return; cols[n] = c; taken[c] = n; taken[old] = o; if (o >= 0) cols[o] = old; };
+  /* Start: Knoten mit Kabel über ihren Pin, die übrigen zufällig in freie Reihen */
+  A.nets.forEach((n, i) => {
+    if (!n.src || rnd() < 0.3) return;
+    for (const cd of n.src.cands) {
+      const q = bbCandPos(cd, G), c = Math.round((q.x - G.hx(1)) / 22) + 1;
+      if (q.near && c >= 1 && c <= NC && taken[c] < 0) { cols[i] = c; taken[c] = i; break; }
+    }
+  });
+  A.nets.forEach((n, i) => {
+    if (cols[i]) return;
+    let c; do { c = 1 + Math.floor(rnd() * NC); } while (taken[c] >= 0);
+    cols[i] = c; taken[c] = i;
+  });
+  const inline = A.parts.filter(p => p.nets.length > 2);
+  let cur = costOf(cols), bl = { cols: cols.slice(), cost: cur };
+  for (let it = 0; it < IT; it++) {
+    const T = 300 * Math.pow(0.5 / 300, it / IT);
+    const sc = cols.slice(), st = taken.slice();
+    if (inline.length && rnd() < 0.25) {
+      const p = inline[Math.floor(rnd() * inline.length)], k = p.nets.length, dir = p.kind === 'dip' || rnd() < 0.5 ? 1 : -1;
+      let start;
+      if (rnd() < 0.6) {   // um ein Bein herum, das stehen bleibt (so lassen sich Bauteile verketten)
+        const a = Math.floor(rnd() * k); start = cols[p.nets[a]] - dir * a;
+      } else start = dir > 0 ? 1 + Math.floor(rnd() * (NC - k + 1)) : k + Math.floor(rnd() * (NC - k + 1));
+      const end = start + dir * (k - 1);
+      if (Math.min(start, end) < 1 || Math.max(start, end) > NC) continue;
+      p.nets.forEach((n, i) => put(n, start + dir * i));
+    } else {
+      const i = Math.floor(rnd() * m), c = rnd() < 0.5 ? cols[i] + (rnd() < 0.5 ? -1 : 1) : 1 + Math.floor(rnd() * NC);
+      if (c < 1 || c > NC || c === cols[i]) continue;
+      put(i, c);
+    }
+    const cc = costOf(cols);
+    if (cc <= cur || rnd() < Math.exp((cur - cc) / T)) { cur = cc; if (cur < bl.cost) bl = { cols: cols.slice(), cost: cur }; }
+    else { cols = sc; taken = st; }
+  }
+  return bl;
+}
+/* Knoten n aufteilen: Bauteil p bekommt eine zweite Fünferreihe n', die eine Drahtbrücke mit n verbindet */
+function bbSplit(A, p, n) {
+  const B = Object.assign({}, A, { nets: A.nets.slice(), parts: A.parts.map(q => Object.assign({}, q, { nets: q.nets.slice() })) });
+  const nn = B.nets.length, src = B.nets[n];
+  B.nets.push({ root: src.root + "'", src: null, gnd: src.gnd, cls: src.cls, zone: src.zone, of: n });
+  const q = B.parts[A.parts.indexOf(p)];
+  q.nets = q.nets.map(x => x === n ? nn : x);
+  B.parts.push({ kind: 'bruecke', nets: [n, nn], title: 'Brücke' });
+  return B;
+}
+/* Eine Fünferreihe hat 5 Löcher: Knoten mit mehr Anschlüssen (Beine + Kabel) bekommen vorab eine zweite Reihe */
+function bbPreSplit(A) {
+  for (let guard = 0; guard < 10; guard++) {
+    const deg = A.nets.map((n, i) => A.parts.reduce((s, q) => s + q.nets.filter(x => x === i).length, 0) + (n.src ? 1 : 0) + (n.src2 ? 1 : 0));
+    const n = deg.findIndex(d => d > 5);
+    if (n < 0) return A;
+    const users = A.parts.filter(q => q.nets.includes(n) && q.kind !== 'bruecke')
+      .sort((a, b) => BB_ORDER[b.kind] - BB_ORDER[a.kind]);
+    const k = Math.min(Math.max(deg[n] - 3, 1), 4, users.length - 1 || 1);   // beide Reihen behalten Luft für die Brücke
+    let B = bbSplit(A, users[0], n);
+    const nn = B.nets.length - 1;
+    for (let j = 1; j < k; j++) { const q = B.parts[A.parts.indexOf(users[j])]; q.nets = q.nets.map(x => x === n ? nn : x); }
+    A = B;
+  }
+  return A;
+}
+function bbSolve(A, seed, avoid) {
+  let best = null;
+  const t0 = Date.now();
+  A = bbPreSplit(A);
+  for (const NC of [17, 30]) {
+    let AA = A, rots = A.esp ? [false, true] : [false];
+    for (let round = 0; round < 4; round++) {
+      const m = AA.nets.length;
+      if (m > NC || (round && Date.now() - t0 > 2500)) break;
+      let bestR = null;
+      for (const rot of rots) {
+        const G = bbGeom(AA, NC, AA.nets.filter(n => n.src).length, rot, 0), memo = new Map();
+        for (let r = 0; r < (round ? 2 : 3); r++) {
+          const rnd = bbRng(seed * 7919 + r * 131 + (rot ? 17 : 0) + NC);
+          const bl = bbAnneal(AA, G, rnd, 1500 + 250 * m, memo, avoid && avoid[rot ? 1 : 0]);
+          if (!bestR || bl.cost < bestR.cost) bestR = { cols: bl.cols, cost: bl.cost, NC, rot, A: AA };
+        }
+      }
+      const ev = bbEval(bestR.A, bestR.cols, bbGeom(bestR.A, NC, 1, bestR.rot, 0));
+      bestR.fail = ev.pack.fail;
+      if (!best || bestR.fail < best.fail || (bestR.fail === best.fail && bestR.cost < best.cost)) best = bestR;
+      if (!ev.pack.fail) return best;
+      rots = [bestR.rot];
+      /* Teil, das nicht passt: den Knoten mit den meisten Beinen aufteilen */
+      const p = ev.pack.failed[0];
+      const legs = n => AA.parts.reduce((s, q) => s + q.nets.filter(x => x === n).length, 0) + (AA.nets[n].src ? 1 : 0);
+      /* zuerst einen Knoten, den sich das Teil mit einem anderen festen Bauteil (OPV, Transistor, Poti, Modul) teilt */
+      const fest = n => AA.parts.some(q => q !== p && q.nets.length > 2 && q.nets.includes(n));
+      const n = p.nets.slice().sort((a, b) => (fest(b) - fest(a)) || legs(b) - legs(a))[0];
+      AA = bbSplit(AA, p, n);
+    }
+  }
+  return best;
+}
+
+/* ── 6. Zeichnen (Bausteine wie in make_brett_svg.py) ─────────── */
+function bbDraht(pts, cls) {
+  const a = pts[0], b = pts[pts.length - 1];
+  return `<polyline class="w w-${cls}" points="${pts.map(p => bf(p[0]) + ',' + bf(p[1])).join(' ')}"/>` +
+    `<circle class="f-${cls}" cx="${bf(a[0])}" cy="${bf(a[1])}" r="3.5"/><circle class="f-${cls}" cx="${bf(b[0])}" cy="${bf(b[1])}" r="3.5"/>`;
+}
+const bbEnde = (x, y) => `<circle class="sb-ende" cx="${bf(x)}" cy="${bf(y)}" r="2.5"/>`;
+const bbText = (x, y, t, cls, extra) => `<text class="${cls}" x="${bf(x)}" y="${bf(y)}"${extra || ''}>${esc(t)}</text>`;
+function bbWiderstand(x1, x2, y, ringe, label) {
+  const m = (x1 + x2) / 2, bx = m - 18;
+  let o = `<line class="sb-bein" x1="${bf(x1)}" y1="${bf(y)}" x2="${bf(x2)}" y2="${bf(y)}"/>`;
+  o += `<rect x="${bf(bx)}" y="${bf(y - 6)}" width="36" height="12" rx="5" fill="#e7d3b0" stroke="#a8916b"/>`;
+  if (ringe) [3.643, 8.786, 13.929, 29.357].forEach((off, i) => { o += `<rect x="${bf(bx + off)}" y="${bf(y - 6)}" width="3" height="12" fill="${BB_FARBE[ringe[i]]}"/>`; });
+  o += bbEnde(x1, y) + bbEnde(x2, y);
+  if (label) o += bbText(m, y - 9, label, 'sb-label t-mid');
+  return o;
+}
+function bbAxial(x1, x2, y, body, label) {   // body: { fill, stroke, band: x-Position 'a'|'b', bandFill, w, h }
+  const m = (x1 + x2) / 2, w = body.w || 28, h = body.h || 10;
+  let o = `<line class="sb-bein" x1="${bf(x1)}" y1="${bf(y)}" x2="${bf(x2)}" y2="${bf(y)}"/>`;
+  o += `<rect x="${bf(m - w / 2)}" y="${bf(y - h / 2)}" width="${w}" height="${h}" rx="${body.rx || 3}" fill="${body.fill}" stroke="${body.stroke}"/>`;
+  if (body.band) {
+    const bx = body.band === 'b' ? (x2 > x1 ? m + w / 2 - 7 : m - w / 2 + 3) : (x2 > x1 ? m - w / 2 + 3 : m + w / 2 - 7);
+    o += `<rect x="${bf(bx)}" y="${bf(y - h / 2)}" width="4" height="${h}" fill="${body.bandFill}"/>`;
+  }
+  o += bbEnde(x1, y) + bbEnde(x2, y);
+  if (label) o += bbText(m, y - 9, label, 'sb-label t-mid');
+  return o;
+}
+/* LED von der Seite, Kathode (kurzes Bein, abgeflachter Rand) links, Anode mit Knick rechts; steht die
+   Kathode rechts, wird gespiegelt. col: [Körper, Rand, Kontur, Glanz] */
+function bbLed(xk, xa, y, col) {
+  const L = Math.min(xk, xa), R = Math.max(xk, xa), m = (L + R) / 2, rb = y - 22;
+  let o = '';
+  if (R - L === 22) {
+    o += `<line class="sb-bein" x1="${bf(L)}" y1="${bf(rb)}" x2="${bf(L)}" y2="${bf(y)}"/>`;
+    o += `<polyline class="sb-bein" fill="none" points="${bf(R)},${bf(rb)} ${bf(R)},${bf(rb + 5)} ${bf(R + 6)},${bf(rb + 10)} ${bf(R)},${bf(rb + 15)} ${bf(R)},${bf(y)}"/>`;
+  } else {
+    o += `<polyline class="sb-bein" fill="none" points="${bf(m - 6)},${bf(rb)} ${bf(m - 6)},${bf(rb + 6)} ${bf(L)},${bf(rb + 16)} ${bf(L)},${bf(y)}"/>`;
+    o += `<polyline class="sb-bein" fill="none" points="${bf(m + 6)},${bf(rb)} ${bf(m + 6)},${bf(rb + 6)} ${bf(R)},${bf(rb + 16)} ${bf(R)},${bf(y)}"/>`;
+  }
+  o += bbEnde(L, y) + bbEnde(R, y);
+  o += `<rect x="${bf(m - 12)}" y="${bf(rb - 5)}" width="27" height="5" rx="1" fill="${col[1]}" stroke="${col[2]}"/>`;
+  o += `<path d="M${bf(m - 12)},${bf(rb - 5)} V${bf(rb - 23)} A12,12 0 0 1 ${bf(m + 12)},${bf(rb - 23)} V${bf(rb - 5)} Z" fill="${col[0]}" stroke="${col[2]}" stroke-width="1.2"/>`;
+  o += `<path d="M${bf(m - 6)},${bf(rb - 9)} V${bf(rb - 23)} A6,6 0 0 1 ${bf(m)},${bf(rb - 29)}" fill="none" stroke="${col[3]}" stroke-width="2.5" stroke-linecap="round"/>`;
+  return xk > xa ? `<g transform="translate(${bf(xk + xa)} 0) scale(-1 1)">${o}</g>` : o;
+}
+function bbBeine(xs, y, xm, top) {   // Beine von den Löchern zum Körper (xm: Ansatzpunkte am Körper)
+  return xs.map((x, i) => Math.abs(x - xm[i]) < 0.5
+    ? `<line class="sb-bein" x1="${bf(x)}" y1="${bf(top)}" x2="${bf(x)}" y2="${bf(y)}"/>`
+    : `<polyline class="sb-bein" fill="none" points="${bf(xm[i])},${bf(top)} ${bf(xm[i])},${bf(top + 4)} ${bf(x)},${bf(y - 6)} ${bf(x)},${bf(y)}"/>`).join('') +
+    xs.map(x => bbEnde(x, y)).join('');
+}
+function bbElko(xp, xm, y, label) {   // Elko von der Seite, Streifen auf der Minus-Seite
+  const m = (xp + xm) / 2, top = y - 12, sgn = xm > xp ? 1 : -1;
+  let o = bbBeine([xp, xm], y, [m - 6 * sgn, m + 6 * sgn], top);
+  o += `<rect x="${bf(m - 12)}" y="${bf(top - 36)}" width="24" height="36" rx="3" fill="#1e3a8a" stroke="#0f172a"/>`;
+  const sx = sgn > 0 ? m + 5 : m - 12;
+  o += `<rect x="${bf(sx)}" y="${bf(top - 36)}" width="7" height="36" fill="#cbd5e1"/>`;
+  o += [0, 1, 2].map(k => `<line x1="${bf(sx + 1.5)}" y1="${bf(top - 28 + 10 * k)}" x2="${bf(sx + 5.5)}" y2="${bf(top - 28 + 10 * k)}" stroke="#1e3a8a" stroke-width="1.5"/>`).join('');
+  o += `<ellipse cx="${bf(m)}" cy="${bf(top - 36)}" rx="12" ry="3" fill="#94a3b8" stroke="#0f172a" stroke-width="0.8"/>`;
+  if (label) o += bbText(m, top - 44, label, 'sb-label t-mid');
+  return o;
+}
+function bbKerko(x1, x2, y, code, label) {   // Keramikkondensator (Scheibe) von oben, liegt flach in seiner Zeile
+  const m = (x1 + x2) / 2;
+  let o = `<line class="sb-bein" x1="${bf(x1)}" y1="${bf(y)}" x2="${bf(x2)}" y2="${bf(y)}"/>`;
+  o += `<rect x="${bf(m - 13)}" y="${bf(y - 6)}" width="26" height="12" rx="6" fill="#d97706" stroke="#92400e" stroke-width="1.2"/>`;
+  if (code) o += `<text class="t-white t-b t-mid" style="font-size: 8px" x="${bf(m)}" y="${bf(y + 3)}">${esc(code)}</text>`;
+  o += bbEnde(x1, y) + bbEnde(x2, y);
+  if (label) o += bbText(m, y - 9, label, 'sb-label t-mid');
+  return o;
+}
+function bbFoto(xc, xe, y, label) {   // Fototransistor im LED-Gehäuse, klar
+  let o = bbLed(xc, xe, y, ['#f1f5f9', '#e2e8f0', '#64748b', '#ffffff']);
+  const sgn = xe > xc ? 1 : -1;
+  o += bbText(xc - 9 * sgn, y - 6, 'C', 'sb-label t-mid') + bbText(xe + 9 * sgn, y - 6, 'E', 'sb-label t-mid');
+  if (label) o += bbText((xc + xe) / 2, y - 66, label, 'sb-label t-mid');
+  return o;
+}
+/* Transistor von oben. TO-92: halbrund, flache Seite zum Betrachter (unten im Bild), wenn die Beine in der
+   Reihenfolge der Belegung von links nach rechts stecken, sonst nach oben. TO-220 wie Kap. 9: Metallfahne
+   unten im Bild, wenn die Beine rückwärts stecken (Rückseite zum Betrachter). */
+function bbTransistor(xs, y, letters, to220, label) {
+  const lo = Math.min(...xs), hi = Math.max(...xs), dir = xs[xs.length - 1] > xs[0] ? 1 : -1;
+  let o = '';
+  if (to220) {
+    o += `<rect x="${bf(lo - 12)}" y="${bf(y - 13)}" width="${bf(hi - lo + 24)}" height="17" rx="2" fill="#111827"/>`;
+    o += `<rect x="${bf(lo - 10)}" y="${bf(dir > 0 ? y - 19 : y + 4)}" width="${bf(hi - lo + 20)}" height="6" rx="1" fill="#9ca3af" stroke="#6b7280"/>`;
+    o += '<g class="sb-fet">' + xs.map((x, i) => `<text x="${bf(x)}" y="${bf(y - 1)}">${letters[i]}</text>`).join('') + '</g>';
+  } else {
+    const rx = (hi - lo) / 2 + 10, a = lo - 10, b = hi + 10;
+    o += dir > 0
+      ? `<path d="M${bf(a)},${bf(y + 6)} H${bf(b)} A${bf(rx)},18 0 0 0 ${bf(a)},${bf(y + 6)} Z" fill="#111827" stroke="#374151"/>`
+      : `<path d="M${bf(a)},${bf(y - 6)} H${bf(b)} A${bf(rx)},18 0 0 1 ${bf(a)},${bf(y - 6)} Z" fill="#111827" stroke="#374151"/>`;
+    o += '<g class="sb-fet">' + xs.map((x, i) => `<text x="${bf(x)}" y="${bf(dir > 0 ? y + 1 : y + 7)}">${letters[i]}</text>`).join('') + '</g>';
+  }
+  if (label) o += bbText(hi + 16, y + 3, label, 'sb-label');
+  return o;
+}
+function bbPoti(xs, y, label) {   // Trimmpoti von oben, Beine A · Schleifer · B
+  const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
+  let o = xs.map(x => bbEnde(x, y)).join('');
+  o += `<rect x="${bf(lo - 12)}" y="${bf(y - 44)}" width="${bf(hi - lo + 24)}" height="40" rx="3" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.2"/>`;
+  o += `<circle cx="${bf(m)}" cy="${bf(y - 26)}" r="13" fill="#e5e7eb" stroke="#64748b" stroke-width="1.2"/>`;
+  o += `<line x1="${bf(m - 8)}" y1="${bf(y - 26)}" x2="${bf(m + 8)}" y2="${bf(y - 26)}" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>`;
+  o += xs.map((x, i) => `<text class="t-white t-b t-mid" style="font-size: 8px" x="${bf(x)}" y="${bf(y - 7)}">${'AWB'[i]}</text>`).join('');
+  o += xs.map(x => `<line class="sb-bein" x1="${bf(x)}" y1="${bf(y - 4)}" x2="${bf(x)}" y2="${bf(y)}"/>`).join('');
+  if (label) o += bbText(hi + 16, y - 22, label, 'sb-label');
+  return o;
+}
+function bbSchalter(x1, x2, y, on, label) {   // kleiner Schiebeschalter
+  const m = (x1 + x2) / 2, top = y - 12;
+  let o = bbBeine([x1, x2], y, [m - 6, m + 6], top);
+  o += `<rect x="${bf(m - 16)}" y="${bf(top - 14)}" width="32" height="14" rx="2" fill="#374151" stroke="#111827"/>`;
+  o += `<rect x="${bf(on ? m + 1 : m - 9)}" y="${bf(top - 22)}" width="8" height="10" rx="1.5" fill="#e5e7eb" stroke="#64748b"/>`;
+  if (label) o += bbText(m, top - 27, label, 'sb-label t-mid');
+  return o;
+}
+function bbTaster(xl, xr, yo, yu) {   // Taster über dem Mittelsteg (wie Kap. 11)
+  const m = (xl + xr) / 2, yc = (yo + yu) / 2;
+  let o = '';
+  for (const x of [xl, xr]) o += `<line class="sb-bein" x1="${bf(x)}" y1="${bf(yo)}" x2="${bf(x)}" y2="${bf(yu)}"/>`;
+  for (const x of [xl, xr]) for (const yy of [yo, yu]) o += bbEnde(x, yy);
+  o += `<rect x="${bf(m - 30)}" y="${bf(yc - 15)}" width="60" height="30" rx="3" fill="#e5e7eb" stroke="#475569" stroke-width="1.5"/>`;
+  o += `<circle cx="${bf(m)}" cy="${bf(yc)}" r="11" fill="#111827" stroke="#374151" stroke-width="2"/>`;
+  for (const [t, x, yy, a] of [['1', xl - 6, yo - 3, ' t-end'], ['2', xr + 6, yo - 3, ''], ['3', xl - 6, yu + 10, ' t-end'], ['4', xr + 6, yu + 10, '']])
+    o += bbText(x, yy, t, 'sb-label' + a);
+  return o;
+}
+/* Sensormodul mit Stiftleiste; die Platine liegt vom ESP32 weg gekippt über dem Brett */
+function bbModul(xs, names, y, title) {
+  const x0 = xs[0] - 17, x1 = xs[xs.length - 1] + 17, mx = (x0 + x1) / 2;
+  let o = `<rect x="${bf(x0)}" y="${bf(y - 107)}" width="${bf(x1 - x0)}" height="118" rx="6" fill="#6d28d9" stroke="#3b0764" stroke-width="1.5"/>`;
+  if (x1 - x0 > 50) o += [x0 + 11, x1 - 11].map(cx => `<circle cx="${bf(cx)}" cy="${bf(y - 93)}" r="5" fill="#ede9fe"/>`).join('');
+  o += `<rect x="${bf(xs[0] - 9)}" y="${bf(y - 7)}" width="${bf(xs[xs.length - 1] - xs[0] + 18)}" height="14" rx="2" fill="#0b0f19"/>`;
+  o += xs.map(x => `<circle cx="${bf(x)}" cy="${bf(y)}" r="3.5" fill="#fbbf24"/>`).join('');
+  o += xs.map((x, i) => `<text class="t-white t-b t-mid" style="font-size: 8.5px" x="${bf(x)}" y="${bf(y - 14)}">${esc(names[i])}</text>`).join('');
+  o += `<rect x="${bf(mx - 9)}" y="${bf(y - 66)}" width="18" height="18" rx="2" fill="#cbd5e1" stroke="#64748b"/>`;
+  o += `<text class="t-white t-b t-mid" style="font-size: 10px" x="${bf(mx)}" y="${bf(y - 34)}">${esc(title)}</text>`;
+  return o;
+}
+/* OPV im DIP-8-Gehäuse über dem Mittelsteg, Kerbe links, Punkt bei Pin 1 */
+function bbDip(xs, yf, ye, title) {
+  const lo = xs[0] - 10, hi = xs[3] + 10, top = ye + 5, bot = yf - 5, mid = (top + bot) / 2;
+  let o = xs.map(x => `<rect x="${bf(x - 3)}" y="${bf(bot)}" width="6" height="${bf(yf - bot + 2)}" fill="#cbd5e1" stroke="#94a3b8"/>` +
+                      `<rect x="${bf(x - 3)}" y="${bf(ye - 2)}" width="6" height="${bf(top - ye + 2)}" fill="#cbd5e1" stroke="#94a3b8"/>`).join('');
+  o += `<rect x="${bf(lo)}" y="${bf(top)}" width="${bf(hi - lo)}" height="${bf(bot - top)}" rx="3" fill="#1f2937" stroke="#0f172a"/>`;
+  o += `<path d="M${bf(lo)},${bf(mid - 6)} A6,6 0 0 1 ${bf(lo)},${bf(mid + 6)}" fill="#475569"/>`;
+  o += `<circle cx="${bf(xs[0])}" cy="${bf(bot - 6)}" r="2.5" fill="#94a3b8"/>`;
+  o += `<text class="t-white t-b t-mid" style="font-size: 9px" x="${bf((lo + hi) / 2 + 4)}" y="${bf(mid + 3)}">${esc(title)}</text>`;
+  o += '<g class="sb-fet">' + xs.map((x, i) => `<text style="font-size: 7px; fill: #94a3b8" x="${bf(x)}" y="${bf(top + 8)}">${8 - i}</text>`).join('') +
+       xs.slice(1).map((x, i) => `<text style="font-size: 7px; fill: #94a3b8" x="${bf(x)}" y="${bf(bot - 3)}">${i + 2}</text>`).join('') + '</g>';
+  return o;
+}
+/* Steckkabel quer über das Brett (leicht gebogen) */
+function bbSprung(x1, y1, x2, y2, cls) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const cx = mx + (y2 - y1) / len * 14, cy = my - (x2 - x1) / len * 14;
+  return `<path class="w w-${cls}" d="M${bf(x1)},${bf(y1)} Q${bf(cx)},${bf(cy)} ${bf(x2)},${bf(y2)}"/>` +
+    `<circle class="f-${cls}" cx="${bf(x1)}" cy="${bf(y1)}" r="3.5"/><circle class="f-${cls}" cx="${bf(x2)}" cy="${bf(y2)}" r="3.5"/>`;
+}
+function bbKlemme(xs, y, labels) {   // Klemmleiste für Spannungen und Anschlüsse, die nicht vom ESP32 kommen
+  const x0 = xs[0] - 16, x1 = xs[xs.length - 1] + 16;
+  let o = `<rect x="${bf(x0)}" y="${bf(y - 12)}" width="${bf(x1 - x0)}" height="74" rx="6" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>`;
+  o += xs.map(x => `<circle class="f-pin" cx="${bf(x)}" cy="${bf(y)}" r="5"/>`).join('');
+  o += xs.map((x, i) => `<text class="t-white t-b t-end" style="font-size: 9px" transform="rotate(-90 ${bf(x + 3.5)} ${bf(y + 12)})" x="${bf(x + 3.5)}" y="${bf(y + 12)}">${esc(labels[i])}</text>`).join('');
+  o += bbText((x0 + x1) / 2, y + 76, 'Anschlüsse', 'sb-teil t-mid');
+  return o;
+}
+function bbBrettSVG(G, pid, zonen) {
+  const x = G.bx, y = G.by, W = 22 * (G.NC - 17);
+  const o = [`<rect class="sb-platte" x="${x}" y="${y}" width="${412 + W}" height="286" rx="10"/>`,
+    `<rect class="sb-graben" x="${x + 6}" y="${y + 137}" width="${400 + W}" height="14" rx="3"/>`];
+  if (zonen.length) o.push('<g class="sb-zone">' + zonen.map(([c, h, cls]) =>
+    `<rect class="${cls}" x="${bf(G.hx(c) - 10)}" y="${bf(G.hyR(h === 'oben' ? 'a' : 'f') - 11)}" width="20" height="110" rx="5"/>`).join('') + '</g>');
+  for (const r of 'af') o.push(`<rect x="${bf(G.hx(1) - 11)}" y="${bf(G.hyR(r) - 11)}" width="${374 + W}" height="110" fill="url(#${pid}-loecher)"/>`);
+  let t = '';
+  for (let c = 1; c <= G.NC; c++) t += `<text x="${bf(G.hx(c))}" y="${y + 18}">${c}</text>`;
+  for (let c = 1; c <= G.NC; c++) t += `<text x="${bf(G.hx(c))}" y="${y + 279}">${c}</text>`;
+  for (const r of BB_ROWS) t += `<text x="${x + 400 + W}" y="${bf(G.hyR(r) + 3.5)}">${r}</text>`;
+  o.push(`<g class="sb-nr">${t}</g>`);
+  return o.join('\n');
+}
+function bbEspSVG(G, used, rings) {
+  const x = G.ex, y = G.ey, B = 410, H = 110;
+  const nearN = s => G.rot ? BB_UNTEN[17 - s] : BB_OBEN[s], farN = s => G.rot ? BB_OBEN[17 - s] : BB_UNTEN[s];
+  const o = [`<rect class="s-board" x="${x}" y="${y}" width="${B}" height="${H}" rx="10"/>`,
+    G.rot ? `<rect x="${x + B - 10}" y="${y + 41}" width="22" height="28" rx="3" fill="#cbd5e1" stroke="#64748b"/>`
+          : `<rect x="${x - 12}" y="${y + 41}" width="22" height="28" rx="3" fill="#cbd5e1" stroke="#64748b"/>`];
+  let pins = '';
+  for (let s = 0; s < 18; s++) pins += `<circle class="f-pin" cx="${bf(G.slotX(s))}" cy="${y + 16}" r="5"/>`;
+  for (let s = 0; s < 18; s++) pins += `<circle class="f-pin" cx="${bf(G.slotX(s))}" cy="${y + H - 16}" r="5"/>`;
+  o.push(`<g>${pins}</g>`);
+  let lab = '';
+  for (let s = 0; s < 18; s++) lab += `<text x="${bf(G.slotX(s))}" y="${y + 37}"${used.has('n' + s) ? ' class="t-b"' : ''}>${nearN(s)}</text>`;
+  for (let s = 0; s < 18; s++) lab += `<text x="${bf(G.slotX(s))}" y="${y + H - 29}"${used.has('f' + s) ? ' class="t-b"' : ''}>${farN(s)}</text>`;
+  o.push(`<g class="sb-pin">${lab}</g>`);
+  o.push(`<text class="t-white t-b t-mid" x="${bf(x + B / 2)}" y="${y + 63}">ESP32</text>`);
+  return { body: o.join('\n'), rings: [...used].map(k => `<circle cx="${bf(G.slotX(+k.slice(1)))}" cy="${k[0] === 'n' ? y + 16 : y + H - 16}" r="7.5" fill="none" stroke="#fbbf24" stroke-width="2"/>`).join('') };
+}
+const BB_CSS = `.dia--brett{font-family:Helvetica,Arial,sans-serif}.dia--brett text{fill:#0f172a;font-size:13px}
+.dia--brett .t-sm{font-size:11px}.dia--brett .t-b{font-weight:700}.dia--brett .t-white{fill:#fff}.dia--brett .t-mid{text-anchor:middle}.dia--brett .t-end{text-anchor:end}
+.dia--brett .s-board{fill:#1e3a8a;stroke:#0f172a;stroke-width:2}.dia--brett .f-pin{fill:#e5e7eb;stroke:#0f172a;stroke-width:1}
+.dia--brett .w{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dia--brett .w-gnd{stroke:#334155}.dia--brett .w-vcc{stroke:#dc2626}.dia--brett .w-a{stroke:#2563eb}.dia--brett .w-b{stroke:#16a34a}.dia--brett .w-c{stroke:#d97706}.dia--brett .w-d{stroke:#9333ea}
+.dia--brett .f-gnd{fill:#334155}.dia--brett .f-vcc{fill:#dc2626}.dia--brett .f-a{fill:#2563eb}.dia--brett .f-b{fill:#16a34a}.dia--brett .f-c{fill:#d97706}.dia--brett .f-d{fill:#9333ea}
+.dia--brett .sb-grund{fill:#eef2f7}.dia--brett .sb-platte{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}.dia--brett .sb-graben{fill:#dfe5ec}.dia--brett .sb-loch{fill:#64748b}
+.dia--brett .sb-zone{opacity:.22}.dia--brett .sb-nr text{font-size:9px;fill:#64748b;text-anchor:middle}.dia--brett .sb-bein{stroke:#94a3b8;stroke-width:2;stroke-linecap:round}.dia--brett .sb-ende{fill:#475569}
+.dia--brett .sb-label,.dia--brett .sb-teil{font-size:10px;font-weight:700;fill:#1f2937;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.dia--brett .sb-teil{font-size:12px;fill:#475569}
+.dia--brett .sb-fet text{font-size:9px;font-weight:700;fill:#f8fafc;text-anchor:middle}.dia--brett .sb-pin text{font-size:9px;fill:#e2e8f0;text-anchor:middle}.dia--brett .sb-pin .t-b{fill:#fbbf24}`;
+
+/* ── 7. Alles zusammensetzen ──────────────────────────────────── */
+function bbBuild(A0, sol, opt) {
+  opt = opt || {};
+  const A = sol.A || A0;
+  const pid = opt.name || 'schaltlab';
+  let G = bbGeom(A, sol.NC, 1, sol.rot, 0);
+  let ev = bbEval(A, sol.cols, G, null, opt.pins);
+  const topPad = ev.pack.out.some(o => BB_TALL[o.p.kind] && o.d >= 8) ? 34 : 0;
+  G = bbGeom(A, sol.NC, ev.route.nL, sol.rot, topPad);
+  ev = bbEval(A, sol.cols, G, null, opt.pins);
+  const cols = sol.cols, pk = ev.pack, s = [], steps = [];
+  let x1 = G.bx, x2 = G.bx + 412 + 22 * (G.NC - 17), y2 = G.bottom;
+  const ext = (x, y) => { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y2 = Math.max(y2, y); };
+  const hx = G.hx, yd = G.yd;
+
+  const zonen = [];
+  A.nets.forEach((n, i) => { if (n.zone) zonen.push([cols[i], 'unten', 'f-' + n.zone]); });
+  pk.out.forEach(o => { if (o.p.kind === 'sprung' && A.nets[o.p.nets[0]].zone) zonen.push([o.k, 'oben', 'f-' + A.nets[o.p.nets[0]].zone]); });
+  pk.far.forEach((n, c) => { if (n >= 0) zonen.push([c, 'oben', 'f-' + A.nets[n].zone]); });
+  s.push(bbBrettSVG(G, pid, zonen));
+
+  /* Bauteile. Beschriftungen kommen danach: jede hat mehrere mögliche Plätze, genommen wird der erste,
+     der keine andere Beschriftung und keinen fremden Bauteilkörper überdeckt. */
+  const bodies = [], labels = [], fixed = [];
+  pk.out.forEach(({ p, cs, d }, own) => {
+    const y = yd(d), xs = cs.map(hx), c = p.c || {}, v = c.value || '', H = i => bbHole(d, cs[i]);
+    const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
+    const body = b => bodies.push({ own, box: b }), lab = (t, cands) => { if (t) labels.push({ t, cands, own }); };
+    const start = s.length;
+    switch (p.kind) {
+      case 'axial':
+        if (c.type === 'resistor') { s.push(bbWiderstand(xs[0], xs[1], y, bbRinge(bbOhm(v)))); steps.push(`Widerstand ${v}: ${H(0)} – ${H(1)}`); }
+        else if (c.type === 'diode') {
+          const glas = /4148|914/.test(v);
+          s.push(bbAxial(xs[0], xs[1], y, glas ? { fill: '#fdba74', stroke: '#c2410c', band: 'b', bandFill: '#111827', w: 24, h: 9, rx: 4 } : { fill: '#1f2937', stroke: '#111827', band: 'b', bandFill: '#d1d5db' }));
+          steps.push(`Diode ${v}: Anode ${H(0)}, Kathode (Ring) ${H(1)}`);
+        } else { s.push(bbAxial(xs[0], xs[1], y, { fill: '#86efac', stroke: '#15803d', w: 30, h: 12, rx: 5 })); steps.push(`Spule ${v}: ${H(0)} – ${H(1)}`); }
+        body([m - 18, y - 6, m + 18, y + 6]); lab(v, [[m, y - 9, 'mid'], [m, y + 17, 'mid']]);
+        break;
+      case 'kerko':
+        s.push(bbKerko(xs[0], xs[1], y, bbKerkoCode(v))); steps.push(`Kondensator ${v}: ${H(0)} – ${H(1)}`);
+        body([m - 13, y - 6, m + 13, y + 6]); lab(v, [[m, y - 9, 'mid'], [m, y + 17, 'mid']]);
+        break;
+      case 'elko':
+        s.push(bbElko(xs[0], xs[1], y)); steps.push(`Elko ${v}: Plus (langes Bein) ${H(0)}, Minus (Streifen) ${H(1)}`);
+        body([m - 12, y - 51, m + 12, y - 6]); lab(v, [[m, y - 56, 'mid'], [m + 16, y - 28, 'start'], [m - 16, y - 28, 'end']]);
+        break;
+      case 'led': {
+        s.push(bbLed(xs[0], xs[1], y, bbLedFarbe(v)));
+        const a = xs[1] > xs[0], px = xs[1] + (a ? 9 : -9);
+        fixed.push([a ? px : px - 8, y - 13, a ? px + 8 : px, y - 2]);
+        s.push(bbText(px, y - 4, '+', 'sb-label' + (a ? '' : ' t-end')));
+        steps.push(`LED ${v}: Kathode (kurzes Bein) ${H(0)}, Anode (langes Bein) ${H(1)}`);
+        body([m - 12, y - 57, m + 15, y + 5]); lab('LED', [[lo - 13, y - 34, 'end'], [hi + 15, y - 34, 'start'], [m, y - 62, 'mid']]);
+        break;
+      }
+      case 'foto':
+        s.push(bbFoto(xs[0], xs[1], y)); steps.push(`Fototransistor ${v}: Kollektor ${H(0)}, Emitter ${H(1)}`);
+        body([m - 12, y - 57, m + 15, y + 5]); lab(v, [[m, y - 62, 'mid'], [hi + 15, y - 34, 'start'], [lo - 13, y - 34, 'end']]);
+        break;
+      case 'to92': {
+        const to220 = p.pinout.to220, fwd = cs[cs.length - 1] > cs[0];
+        s.push(bbTransistor(xs, y, p.letters, to220));
+        const lage = to220 ? (fwd ? 'Metallfahne oben im Bild' : 'Metallfahne unten im Bild')
+                           : (fwd ? 'flache Seite unten im Bild' : 'flache Seite oben im Bild');
+        steps.push(`${p.d.name} ${v}: ${[...p.letters].map((L, i) => L + ' ' + H(i)).join(', ')} (${lage})`);
+        body(to220 ? [lo - 12, y - 19, hi + 12, y + 10] : [lo - 10, fwd ? y - 13 : y - 6, hi + 10, fwd ? y + 6 : y + 13]);
+        lab(v, [[hi + 14, y + 3, 'start'], [lo - 14, y + 3, 'end'], [m, to220 || fwd ? y - 22 : y - 10, 'mid'], [m, to220 || !fwd ? y + 25 : y + 16, 'mid']]);
+        break;
+      }
+      case 'poti':
+        s.push(bbPoti(xs, y)); steps.push(`Potentiometer ${v}: A ${H(0)}, Schleifer ${H(1)}, B ${H(2)}`);
+        body([lo - 12, y - 44, hi + 12, y]); lab(v, [[hi + 16, y - 22, 'start'], [lo - 16, y - 22, 'end'], [m, y - 49, 'mid']]);
+        break;
+      case 'dip': {
+        s.push(bbDip(xs, yd(4), yd(5), v || 'OPV'));
+        const fn = no => p.map[no] ? ` (${p.map[no]})` : '';
+        steps.push(`OPV ${v}: Kerbe links, Pins 1–4 in ${cs.map((cc, i) => 'f' + cc + fn(i + 1)).join(', ')}; Pins 8–5 in ${cs.map((cc, i) => 'e' + cc + fn(8 - i)).join(', ')}`);
+        body([lo - 10, yd(5) - 6, hi + 10, yd(4) + 6]);
+        break;
+      }
+      case 'sprung': {
+        const n = A.nets[p.nets[0]], k = pk.out[own].k, df = pk.out[own].df;
+        s.push(bbSprung(xs[0], y, hx(k), yd(df), n.cls || n.zone || 'd'));
+        steps.push(`Kabel von ${bbHole(df, k)} (OPV Pin ${p.pinNo}, ${p.pinName}) nach ${H(0)}`);
+        break;
+      }
+      case 'bruecke': {
+        const n = A.nets[p.nets[0]];
+        s.push(bbDraht([[xs[0], y], [xs[1], y]], n.cls || n.zone));
+        steps.push(`Brücke (kurzes Kabel) von ${H(0)} nach ${H(1)}`);
+        body([lo - 5, y - 6, hi + 5, y + 6]);
+        break;
+      }
+      case 'schalter':
+        s.push(bbSchalter(xs[0], xs[1], y, !!c.on)); steps.push(`Schalter: ${H(0)} – ${H(1)}`);
+        body([m - 16, y - 34, m + 16, y - 12]); lab('Schalter', [[m, y - 39, 'mid'], [m + 20, y - 18, 'start'], [m - 20, y - 18, 'end']]);
+        break;
+      case 'taster': {
+        const [l, r] = cs[0] < cs[1] ? [0, 1] : [1, 0], yc = (yd(5) + yd(4)) / 2;
+        s.push(bbTaster(xs[l], xs[r], yd(5), yd(4)));
+        steps.push(`Taster über dem Mittelsteg: Beine in e${cs[l]}, e${cs[r]}, f${cs[l]} und f${cs[r]}`);
+        body([m - 30, yc - 15, m + 30, yc + 15]); lab('Taster', [[hi + 24, yc + 3.5, 'start'], [lo - 24, yc + 3.5, 'end']]);
+        break;
+      }
+      case 'modul': {
+        const ord = cs.map((cc, i) => i).sort((a, b) => cs[a] - cs[b]);
+        const names = p.d.pins.map(q => q.name);
+        s.push(bbModul(ord.map(i => xs[i]), ord.map(i => names[i]), y, v || p.d.name));
+        steps.push(`${p.d.name}${v ? ' ' + v : ''}: Stiftleiste in ${ord.map(i => names[i] + ' ' + H(i)).join(', ')}`);
+        body([lo - 17, y - 107, hi + 17, y + 11]);
+        break;
+      }
+    }
+    s.push(`<g data-p="${own}">${s.splice(start).join('')}</g>`);
+  });
+  if (pk.fail) steps.push(`⚠ ${pk.fail} Bauteil(e) passen nicht aufs Brett.`);
+  /* für das Verschieben von Hand: Bereich jedes Bauteils (Vereinigung seiner Körper) */
+  const griffe = pk.out.map(({ p, cs, d }, own) => {
+    const bs = bodies.filter(b => b.own === own).map(b => b.box);
+    const xs = cs.map(hx), y = yd(d);
+    const box = bs.length ? [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))]
+                          : [Math.min(...xs) - 6, y - 6, Math.max(...xs) + 6, y + 6];
+    return { own, p, cs, d, box };
+  });
+  /* Brücken über den Mittelsteg */
+  for (const b of pk.bridges) {
+    s.push(bbDraht([[hx(b.c), yd(4)], [hx(b.c), yd(5)]], A.nets[b.n].cls || A.nets[b.n].zone));
+    steps.push(`Brücke (kurzes Kabel) von f${b.c} nach e${b.c}`);
+  }
+  /* Beschriftungen setzen */
+  {
+    const tw = t => t.length * 6.2 + 4;
+    const box = (t, [x, y, a]) => { const w = tw(t), xa = a === 'mid' ? x - w / 2 : a === 'end' ? x - w : x; return [xa, y - 9, xa + w, y + 2]; };
+    const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const placed = fixed.slice();
+    for (const L of labels) {
+      let pick = L.cands[0], best = 1e9;
+      for (const cd of L.cands) {
+        const b = box(L.t, cd);
+        const n = placed.filter(q => hit(b, q)).length * 3 + bodies.filter(q => q.own !== L.own && hit(b, q.box)).length;
+        if (n < best) { best = n; pick = cd; }
+        if (!n) break;
+      }
+      placed.push(box(L.t, pick));
+      s.push(bbText(pick[0], pick[1], L.t, 'sb-label' + (pick[2] === 'mid' ? ' t-mid' : pick[2] === 'end' ? ' t-end' : '')));
+    }
+  }
+
+  /* ESP32 bzw. Klemmleiste und Kabel */
+  const used = new Set();
+  ev.ws.forEach(w => { if (w.cd.type === 'mcu') used.add(w.q.row + w.q.s); });
+  let esp = null;
+  if (A.esp) { esp = bbEspSVG(G, used); s.push(esp.body); ext(G.ex - 14, G.ey + 110); ext(G.ex + 422, G.ey + 110); }
+  if (A.ext.length) {
+    const xs = A.ext.map((e, i) => G.extX(i));
+    s.push(bbKlemme(xs, G.pinY, A.ext.map(e => e.label)));
+    ext(xs[0] - 16, G.pinY + 80); ext(xs[xs.length - 1] + 16, G.pinY + 80);
+  }
+  ev.ws.forEach((w, i) => {
+    const pl = ev.route.polys[i];
+    pl.forEach(q => ext(q[0], q[1]));
+    s.push(bbDraht(pl, w.cls || 'd'));
+    const n = A.nets[w.net], ziel = bbHole(w.second ? 1 : 0, cols[w.net]);
+    const von = w.cd.type === 'ext' ? `von Anschluss „${A.ext[w.cd.i].label}“` : `von ${/^IO/.test(n.src.name) ? 'Pin ' + n.src.name.slice(2) : n.src.name} des ESP32`;
+    steps.push(`${BB_KABEL[w.cls || 'd']} Kabel ${von} nach ${ziel}`);
+  });
+  if (esp) s.push(esp.rings);
+  if (A.esp && G.rot) steps.unshift('ESP32 um 180° gedreht (USB rechts).');
+
+  const x0 = Math.floor(Math.min(x1, G.bx) - 14), w = Math.ceil(Math.max(x2, G.bx + 412 + 22 * (G.NC - 17)) + 14 - x0), h = Math.ceil(y2 + 12);
+  const label = 'Steckbrett-Aufbau. ' + steps.join('. ') + '.';
+  const inner = `<defs><pattern id="${pid}-loecher" width="22" height="22" patternUnits="userSpaceOnUse" x="${bf(hx(1) - 11)}" y="${bf(G.hyR('a') - 11)}"><rect class="sb-loch" x="7" y="7" width="8" height="8" rx="1.5"/></pattern></defs>\n` +
+    `<rect class="sb-grund" x="${x0}" width="${w}" height="${h}" rx="14"/>\n${s.join('\n')}\n</svg>`;
+  return {
+    steps, w, h, griffe, G, cols: cols.slice(), A,
+    /* eigenständig (mit Stil), z. B. zum Speichern und für die Vorschau */
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" class="dia dia--brett" width="${w}" height="${h}" viewBox="${x0} 0 ${w} ${h}" role="img" aria-label="${esc(label)}">\n<style>${BB_CSS}</style>\n` + inner,
+    /* für py.nitbw.de: Stil kommt aus assets/css/shared.css */
+    site: `<svg class="dia dia--brett" data-brett="${esc(pid)}" viewBox="${x0} 0 ${w} ${h}" role="img" aria-label="${esc(label)}">\n` + inner
+  };
+}
+
+/* ── 8. Fenster ───────────────────────────────────────────────── */
+function openBreadboard() {
+  const A = bbAnalyse();
+  if (A.errs.length) return info('Steckbrett-Ansicht', A.errs.join('\n\n'));
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'bb-modal';
+  ov.innerHTML = `<div id="bb-box" role="dialog" aria-labelledby="bb-title">
+    <div id="bb-head"><h2 id="bb-title">Steckbrett-Ansicht</h2><button id="bb-close" title="Schließen (Esc)">✕</button></div>
+    <div id="bb-main"><div id="bb-fig"></div><div id="bb-info"><p class="bb-hint">Mit der Maus verschieben: Bauteil nach oben/unten wechselt die Zeile, nach links/rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Farbige Fünferreihen in der unteren Hälfte lassen sich seitlich ziehen.</p><div id="bb-notes"></div><h4>Aufbau</h4><ol id="bb-steps"></ol></div></div>
+    <div id="bb-foot">
+      <button class="btn-ed" id="bb-undo" title="Letzte Verschiebung zurücknehmen (Strg/⌘+Z)">↶ Rückgängig</button>
+      <button class="btn-ed" id="bb-again" title="Eine andere Verteilung auf dem Brett ausprobieren (verwirft Verschiebungen von Hand)">Andere Anordnung</button>
+      <button class="btn-ed" id="bb-rot" title="ESP32 um 180° drehen (USB links/rechts)">ESP32 drehen</button>
+      <span class="sp"></span>
+      <button class="btn-ed" id="bb-copy" title="SVG mit den Klassen von py.nitbw.de (Stil aus shared.css) in die Zwischenablage">Für py.nitbw.de kopieren</button>
+      <button class="btn-ed" id="bb-png">PNG export</button>
+      <button class="btn-ed primary" id="bb-svg">SVG export</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  if (!A.esp) $('bb-rot').style.display = 'none';
+  const name = docName.replace(/[^\w-]+/g, '-').toLowerCase() || 'schaltlab';
+  let cur = null, st = null;              // st: { sol, pins } – pins: von Hand gesetzte Zeilen (Bauteil → d)
+  const hist = [];
+  const seen = [new Set(), new Set()];   // gezeigte Anordnungen je Lage des ESP32
+  let seed = 1;
+  const render = msg => {
+    cur = bbBuild(A, st.sol, { name, pins: st.pins });
+    $('bb-fig').innerHTML = cur.svg;
+    $('bb-steps').innerHTML = cur.steps.map(t => `<li>${esc(t)}</li>`).join('');
+    const notes = A.notes.slice();
+    if (st.sol.fail) notes.unshift('Die Schaltung passt nicht vollständig auf das Steckbrett. Es fehlen Bauteile in der Zeichnung.');
+    $('bb-notes').innerHTML = (msg ? `<p class="bb-note bb-msg">${esc(msg)}</p>` : '') + notes.map(t => `<p class="bb-note">${esc(t)}</p>`).join('');
+    $('bb-undo').disabled = !hist.length;
+  };
+  const show = () => {
+    const sol = bbSolve(A, seed, seen);
+    seen[sol.rot ? 1 : 0].add(sol.cols.join(','));
+    st = { sol, pins: new Map() }; hist.length = 0;
+    render();
+  };
+  /* Änderungen von Hand: ausprobieren, und wenn danach ein Bauteil nicht mehr passt, zurücknehmen */
+  const snap = () => ({ sol: Object.assign({}, st.sol, { cols: st.sol.cols.slice() }), pins: new Map(st.pins) });
+  const failOf = t => bbEval(t.sol.A, t.sol.cols, bbGeom(t.sol.A, t.sol.NC, 1, t.sol.rot, 0), null, t.pins).pack.fail;
+  const apply = fn => {
+    const before = snap(), f0 = failOf(st);
+    if (fn() === false || failOf(st) > f0) { st = before; render('Dort ist kein Platz – die Änderung wurde zurückgenommen.'); return; }
+    hist.push(before); render();
+  };
+  const put = (cols, n, c) => { const old = cols[n], o = cols.indexOf(c); cols[n] = c; if (o >= 0 && o !== n) cols[o] = old; };
+  const undoBB = () => { if (hist.length) { st = hist.pop(); render(); } };
+
+  /* Ziehen: ein Bauteil nach oben/unten wechselt die Zeile, nach links/rechts wandern seine Fünferreihen mit
+     (verbundene Bauteile kommen mit). Eine farbige Fünferreihe (untere Hälfte) lässt sich seitlich verschieben. */
+  const fig = $('bb-fig');
+  let drag = null;
+  const toSvg = e => { const sv = fig.querySelector('svg'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(sv.getScreenCTM().inverse()); };
+  fig.addEventListener('pointerdown', e => {
+    const sv = fig.querySelector('svg');
+    if (!sv || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const q = toSvg(e), G = cur.G;
+    const g = cur.griffe.slice().reverse().find(h => q.x >= h.box[0] - 3 && q.x <= h.box[2] + 3 && q.y >= h.box[1] - 3 && q.y <= h.box[3] + 3);
+    if (g) drag = { type: 'part', g, x0: q.x, y0: q.y, el: sv.querySelector(`g[data-p="${g.own}"]`) };
+    else {
+      const c = Math.round((q.x - G.hx(1)) / 22) + 1, n = cur.cols.indexOf(c);
+      if (c < 1 || c > G.NC || n < 0 || Math.abs(q.x - G.hx(c)) > 11 || q.y < G.yd(4) - 12 || q.y > G.yd(0) + 12) return;
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      [['x', G.hx(c) - 11], ['y', G.yd(4) - 13], ['width', 22], ['height', G.yd(0) - G.yd(4) + 26], ['rx', 6],
+       ['fill', 'rgba(37,99,235,0.18)'], ['stroke', '#2563eb'], ['stroke-width', 2]].forEach(([k, v]) => r.setAttribute(k, v));
+      sv.appendChild(r);
+      drag = { type: 'col', n, c, x0: q.x, el: r };
+    }
+    drag.pid = e.pointerId;
+    try { fig.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  fig.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const q = toSvg(e), dx = q.x - drag.x0;
+    if (drag.type === 'part') { if (drag.el) drag.el.setAttribute('transform', `translate(${bf(dx)} ${bf(q.y - drag.y0)})`); }
+    else drag.el.setAttribute('transform', `translate(${Math.round(dx / 22) * 22} 0)`);
+  });
+  const endDrag = (e, cancel) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dr = drag; drag = null;
+    const q = toSvg(e), G = cur.G, dc = Math.round((q.x - dr.x0) / 22);
+    if (cancel) return render();
+    if (dr.type === 'col') {
+      const c2 = dr.c + dc;
+      if (!dc || c2 < 1 || c2 > G.NC) return render();
+      return apply(() => put(st.sol.cols, dr.n, c2));
+    }
+    const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung'].includes(p.kind);
+    const yy = G.yd(d) + (q.y - dr.y0);
+    let nd = d;
+    if (!fest) for (let k = 0; k <= 9; k++) if (Math.abs(G.yd(k) - yy) < Math.abs(G.yd(nd) - yy)) nd = k;
+    if (!dc && nd === d) return render();
+    apply(() => {
+      if (dc) {
+        const cols = st.sol.cols, tg = p.nets.map(n => cols[n] + dc);
+        if (tg.some(c => c < 1 || c > G.NC)) return false;
+        p.nets.forEach((n, i) => put(cols, n, tg[i]));
+      }
+      if (!fest) st.pins.set(p, nd);
+    });
+  };
+  fig.addEventListener('pointerup', e => endDrag(e, false));
+  fig.addEventListener('pointercancel', e => endDrag(e, true));
+
+  const close = () => { document.removeEventListener('keydown', key, true); ov.remove(); };
+  const key = e => {
+    if (document.querySelector('.overlay:not(#bb-modal):not(#help-modal):not(#ed-modal)')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); undoBB(); }
+  };
+  document.addEventListener('keydown', key, true);
+  $('bb-close').onclick = close;
+  ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
+  $('bb-again').onclick = () => { seed++; show(); };
+  $('bb-undo').onclick = undoBB;
+  $('bb-rot').onclick = () => apply(() => { st.sol.rot = !st.sol.rot; });
+  $('bb-svg').onclick = () => download(docName + '-steckbrett.svg', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + cur.svg], { type: 'image/svg+xml' }));
+  $('bb-png').onclick = () => {
+    const sc = 2, img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cur.w * sc; cv.height = cur.h * sc;
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(bl => bl && download(docName + '-steckbrett.png', bl), 'image/png');
+    };
+    img.onerror = () => info('Export', 'Der Export ist fehlgeschlagen.');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cur.svg);
+  };
+  $('bb-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(cur.site); $('bb-copy').textContent = 'Kopiert ✓'; setTimeout(() => { const b = $('bb-copy'); if (b) b.textContent = 'Für py.nitbw.de kopieren'; }, 1500); }
+    catch (_) { info('Kopieren', 'Die Zwischenablage ist hier nicht erreichbar.'); }
+  };
+  show();
+}
+
+/* ══════════════════════════════════════════════════════════════
    Menüleiste, Sidebar, Hilfe
    ══════════════════════════════════════════════════════════════ */
+$('btn-breadboard').addEventListener('click', openBreadboard);
 function closeHelp() { $('help-modal').style.display = 'none'; }
 $('btn-help-side').addEventListener('click', () => { closeSidebarMobile(); $('help-modal').style.display = 'flex'; });
 $('help-close').addEventListener('click', closeHelp);
@@ -2202,7 +3333,9 @@ window.SP = {
   allPins, junctions, selectAll() { sel = new Set([...doc.comps.map(c => c.id), ...doc.wires.map(w => w.id)]); }, previewSVG,
   addWire(pts) { const w = { id: nid('w'), pts: cleanPts(pts) }; doc.wires.push(w); commit(); return w; },
   moveComp(id, x, y) { const c = getComp(id); sel = new Set([id]); const att = captureAtt(new Set([id])); c.x = x; c.y = y; applyAtt(att); commit(); },
-  rotate(id) { sel = new Set([id]); rotateSel(); }, addCustom, route, cleanPts
+  rotate(id) { sel = new Set([id]); rotateSel(); }, addCustom, route, cleanPts,
+  _bb: { bbAnalyse, bbSolve, bbEval, bbGeom, bbBuild },
+  breadboard(seed) { const A = bbAnalyse(); if (A.errs.length) return { errs: A.errs }; const sol = bbSolve(A, seed || 1); return Object.assign({ A, sol }, bbBuild(A, sol)); }
 };
 })();
 </script>
