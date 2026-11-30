@@ -2164,8 +2164,8 @@ document.addEventListener('keydown', e => {
 const BB_ROWS = 'abcdefghij';
 const bbHole = (d, c) => BB_ROWS[9 - d] + c;
 const bf = v => String(+(+v).toFixed(3));
-const BB_FARBE = { schwarz: '#111827', braun: '#7c3f16', rot: '#dc2626', orange: '#ea580c', gelb: '#facc15', gruen: '#16a34a',
-  blau: '#2563eb', violett: '#7c3aed', grau: '#6b7280', weiss: '#f8fafc', gold: '#b8860b', silber: '#c0c0c0' };
+const BB_FARBE = { schwarz: '#111827', braun: '#7c3f16', rot: '#dc2626', orange: '#ea580c', gelb: '#eab308', gruen: '#15803d',
+  blau: '#1d4ed8', violett: '#7e22ce', grau: '#6b7280', weiss: '#f8fafc', gold: '#c9a227', silber: '#a8b0b8' };
 const BB_RING = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'gruen', 'blau', 'violett', 'grau', 'weiss'];
 const BB_KABEL = { gnd: 'schwarzes', vcc: 'rotes', a: 'blaues', b: 'grünes', c: 'oranges', d: 'lila' };
 const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: 'kerko', elko: 'elko', led: 'led',
@@ -2176,7 +2176,7 @@ const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: '
 const BB_PREF = { axial: [2, 1, 3, 4, 0, 7, 8, 6, 9], schalter: [2, 1, 3, 4, 0, 7, 8, 6, 9], to92: [3, 2, 1, 4, 0, 7, 8, 6, 9],
   poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0, 7, 8, 6, 9], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
   elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
-const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2 };
+const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2, to92: 2 };
 const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5 };
 /* OPV im DIP-8-Gehäuse: Pin → Anschluss im Schaltplan. Einfach-OPV (TL081, LM741 …) oder Doppel-OPV (LM358 …, Teil A) */
 const BB_DIP_SINGLE = { 2: 'IN−', 3: 'IN+', 4: 'V−', 6: 'OUT', 7: 'V+' };
@@ -2202,17 +2202,17 @@ function bbVolt(s) {
   const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? parseFloat(m[1].replace(',', '.')) : null;
 }
 function bbOhm(s) {
-  s = String(s || '').replace(/\s/g, '').replace(',', '.').replace(/Ω|ohm/gi, '');
-  let m = /^(\d+)([RKM])(\d+)$/i.exec(s);
+  s = String(s || '').replace(/\s/g, '').replace(',', '.').replace(/[\u03a9\u2126]|ohm/gi, '');
+  let m = /^(\d+)([RKM])(\d+)$/i.exec(s);   // 4k7, 2R2, 1M5
   if (m) return parseFloat(m[1] + '.' + m[3]) * { r: 1, k: 1e3, m: 1e6 }[m[2].toLowerCase()];
-  m = /^(\d*\.?\d+)([kKM]?)$/.exec(s);
-  return m ? parseFloat(m[1]) * { '': 1, k: 1e3, K: 1e3, M: 1e6 }[m[2]] : null;
+  m = /^(\d*\.?\d+)([RkKM]?)$/.exec(s);      // 470, 470R, 4.7k, 1M
+  return m ? parseFloat(m[1]) * { '': 1, R: 1, k: 1e3, K: 1e3, M: 1e6 }[m[2]] : null;
 }
 function bbRinge(v) {
-  if (!v || v < 1) return null;
+  if (!v || v < 0.1) return null;
   let e = Math.floor(Math.log10(v) + 1e-9) - 1, m = Math.round(v / Math.pow(10, e));
   if (m >= 100) { m = 10; e++; }
-  const mult = e === -1 ? 'gold' : BB_RING[e];
+  const mult = e === -1 ? 'gold' : e === -2 ? 'silber' : BB_RING[e];
   return mult ? [BB_RING[Math.floor(m / 10)], BB_RING[m % 10], mult, 'gold'] : null;
 }
 function bbKerkoCode(s) {
@@ -2540,7 +2540,7 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
       out.push({ p, cs, d: 2 }); continue;
     }
     let pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind];
-    const tall = BB_TALL[p.kind] || 0;
+    const tall = p.pinout && p.pinout.to220 ? 0 : BB_TALL[p.kind] || 0;
     if (!(pins && pins.has(p)) && p.nets.some(n => topOnly(n) || A.nets[n].oben))   // erst oben probieren
       pref = (tall ? [5, 6, 7, 8] : [7, 8, 6, 5, 9]).concat(pref.filter(d => d < 5));
     let placed = false;
@@ -2807,7 +2807,7 @@ function bbWiderstand(x1, x2, y, ringe, label) {
   const m = (x1 + x2) / 2, bx = m - 18;
   let o = `<line class="sb-bein" x1="${bf(x1)}" y1="${bf(y)}" x2="${bf(x2)}" y2="${bf(y)}"/>`;
   o += `<rect x="${bf(bx)}" y="${bf(y - 6)}" width="36" height="12" rx="5" fill="#e7d3b0" stroke="#a8916b"/>`;
-  if (ringe) [3.643, 8.786, 13.929, 29.357].forEach((off, i) => { o += `<rect x="${bf(bx + off)}" y="${bf(y - 6)}" width="3" height="12" fill="${BB_FARBE[ringe[i]]}"/>`; });
+  if (ringe) [3.643, 8.786, 13.929, 29.357].forEach((off, i) => { o += `<rect x="${bf(bx + off - 0.25)}" y="${bf(y - 6)}" width="3.5" height="12" fill="${BB_FARBE[ringe[i]]}" stroke="rgba(15,23,42,0.35)" stroke-width="0.5"/>`; });
   o += bbEnde(x1, y) + bbEnde(x2, y);
   if (label) o += bbText(m, y - 9, label, 'sb-label t-mid');
   return o;
@@ -2886,11 +2886,16 @@ function bbTransistor(xs, y, letters, to220, label) {
     o += `<rect x="${bf(lo - 10)}" y="${bf(dir > 0 ? y - 19 : y + 4)}" width="${bf(hi - lo + 20)}" height="6" rx="1" fill="#9ca3af" stroke="#6b7280"/>`;
     o += '<g class="sb-fet">' + xs.map((x, i) => `<text x="${bf(x)}" y="${bf(y - 1)}">${letters[i]}</text>`).join('') + '</g>';
   } else {
-    const rx = (hi - lo) / 2 + 10, a = lo - 10, b = hi + 10;
-    o += dir > 0
-      ? `<path d="M${bf(a)},${bf(y + 6)} H${bf(b)} A${bf(rx)},18 0 0 0 ${bf(a)},${bf(y + 6)} Z" fill="#111827" stroke="#374151"/>`
-      : `<path d="M${bf(a)},${bf(y - 6)} H${bf(b)} A${bf(rx)},18 0 0 1 ${bf(a)},${bf(y - 6)} Z" fill="#111827" stroke="#374151"/>`;
-    o += '<g class="sb-fet">' + xs.map((x, i) => `<text x="${bf(x)}" y="${bf(dir > 0 ? y + 1 : y + 7)}">${letters[i]}</text>`).join('') + '</g>';
+    /* TO-92 von oben, so groß wie das echte Gehäuse (Ø 4,6 mm ≈ 40 Einheiten): Kreis mit abgeflachter
+       Seite, steht über der Zeile darüber; die drei Beine laufen gespreizt zu den Löchern. */
+    const m = (lo + hi) / 2, r = 20, yc = y - 24, off = 8, hw = Math.sqrt(r * r - off * off);
+    const yf = yc + dir * off;   // Lage der flachen Seite (unten im Bild, wenn die Beine vorwärts stecken)
+    const at = (x, k) => m + (x - m) / 22 * k;   // Bein bzw. Buchstabe über dem Loch x, zusammengerückt
+    o += xs.map(x => `<polyline class="sb-bein" fill="none" points="${bf(at(x, 9))},${bf(y - 14)} ${bf(at(x, 9))},${bf(y - 8)} ${bf(x)},${bf(y - 2)} ${bf(x)},${bf(y)}"/>`).join('');
+    o += xs.map(x => bbEnde(x, y)).join('');
+    o += `<path d="M${bf(m - hw)},${bf(yf)} A${r},${r} 0 1 ${dir > 0 ? 1 : 0} ${bf(m + hw)},${bf(yf)} Z" fill="#1f2937" stroke="#0f172a" stroke-width="1.2"/>`;
+    o += `<line x1="${bf(m - hw + 2)}" y1="${bf(yf - dir * 1.5)}" x2="${bf(m + hw - 2)}" y2="${bf(yf - dir * 1.5)}" stroke="#4b5563" stroke-width="1"/>`;
+    o += '<g class="sb-fet">' + xs.map((x, i) => `<text style="font-size: 8px" x="${bf(at(x, 11))}" y="${bf(yc + dir + 3)}">${letters[i]}</text>`).join('') + '</g>';
   }
   if (label) o += bbText(hi + 16, y + 3, label, 'sb-label');
   return o;
@@ -3085,8 +3090,9 @@ function bbBuild(A0, sol, opt) {
         const lage = to220 ? (fwd ? 'Metallfahne oben im Bild' : 'Metallfahne unten im Bild')
                            : (fwd ? 'flache Seite unten im Bild' : 'flache Seite oben im Bild');
         steps.push(`${p.d.name} ${v}: ${[...p.letters].map((L, i) => L + ' ' + H(i)).join(', ')} (${lage})`);
-        body(to220 ? [lo - 12, y - 19, hi + 12, y + 10] : [lo - 10, fwd ? y - 13 : y - 6, hi + 10, fwd ? y + 6 : y + 13]);
-        lab(v, [[hi + 14, y + 3, 'start'], [lo - 14, y + 3, 'end'], [m, to220 || fwd ? y - 22 : y - 10, 'mid'], [m, to220 || !fwd ? y + 25 : y + 16, 'mid']]);
+        body(to220 ? [lo - 12, y - 19, hi + 12, y + 10] : [m - 21, y - 45, m + 21, y]);
+        lab(v, to220 ? [[hi + 14, y + 3, 'start'], [lo - 14, y + 3, 'end'], [m, y - 22, 'mid'], [m, y + 25, 'mid']]
+                     : [[m + 25, y - 21, 'start'], [m - 25, y - 21, 'end'], [m, y - 48, 'mid']]);
         break;
       }
       case 'poti':
@@ -3474,7 +3480,7 @@ window.SP = {
   addWire(pts) { const w = { id: nid('w'), pts: cleanPts(pts) }; doc.wires.push(w); commit(); return w; },
   moveComp(id, x, y) { const c = getComp(id); sel = new Set([id]); const att = captureAtt(new Set([id])); c.x = x; c.y = y; applyAtt(att); commit(); },
   rotate(id) { sel = new Set([id]); rotateSel(); }, addCustom, route, cleanPts,
-  _bb: { bbAnalyse, bbSolve, bbEval, bbGeom, bbBuild },
+  _bb: { bbAnalyse, bbSolve, bbEval, bbGeom, bbBuild, bbOhm, bbRinge, bbWiderstand },
   breadboard(seed, brett) { const A = bbAnalyse(); if (A.errs.length) return { errs: A.errs }; const sol = bbSolve(A, seed || 1, null, brett); return Object.assign({ A, sol }, bbBuild(A, sol)); }
 };
 })();
