@@ -12,6 +12,7 @@ Läuft im Browser (eine einzige HTML-Datei) und als Desktop-Version (Electron).
 - Leitungen rechtwinklig, automatische Verbindungspunkte, Bauteile drehen/spiegeln (Leitungen laufen mit)
 - Steckbrett-Ansicht: setzt den Schaltplan automatisch auf ein Steckbrett (17 Fünferreihen) mit dem ESP32-Board
   aus Kapitel 1 von py.nitbw.de, im Zeichenstil von `scripts/make_brett_svg.py`. OPV als DIP-8 über dem Mittelsteg.
+  Wahlweise halbes Brett (30 Reihen) mit Potenzialschienen für GND und Versorgung.
   Bauteile und Fünferreihen lassen sich von Hand verschieben. Mit Bauanleitung (Loch für Loch),
   Export als SVG/PNG und SVG-Code für py.nitbw.de (Klassen `dia dia--brett`, Stil aus `shared.css`)
 - Eigene Bauteile zeichnen und ins Menü aufnehmen (Bauteil-Editor), Bibliotheken als Datei teilen

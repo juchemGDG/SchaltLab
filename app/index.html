@@ -282,6 +282,7 @@ kbd {
 .bb-note { margin-top: 10px; padding: 8px 10px; background: #fef3c7; border-radius: 6px; color: #92400e; }
 #bb-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
 #bb-foot .sp { flex: 1; }
+#bb-foot select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff; max-width: 260px; }
 @media (max-width: 800px) { #bb-main { flex-direction: column; } #bb-info { flex-basis: auto; } }
 
 /* ─── Responsive ──────────────────────────────────────────── */
@@ -456,6 +457,7 @@ kbd {
           <li><b>Steckbrett</b> in der Menüleiste setzt den Schaltplan auf ein Steckbrett mit 17 Fünferreihen, im Stil der Zeichnungen auf py.nitbw.de. Als Mikrocontroller dient das Board <b>ESP32 (py.nitbw.de)</b> aus der Leiste (das Board aus Kapitel 1).</li>
           <li>Möglich sind Widerstand, Potentiometer, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
           <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
+          <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene.</li>
           <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
           <li><b>Von Hand verschieben:</b> Ein Bauteil nach oben oder unten ziehen wechselt seine Zeile; nach links oder rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Eine farbige Fünferreihe in der unteren Hälfte lässt sich seitlich ziehen und tauscht dann den Platz. Die Kabel zum ESP32 werden jedes Mal neu verlegt. Passt etwas danach nicht mehr, wird die Änderung zurückgenommen. <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> bzw. <b>↶ Rückgängig</b> nimmt die letzte Verschiebung zurück, <b>ESP32 drehen</b> dreht das Board um 180°.</li>
           <li>Bei Transistoren steht die Belegung (z. B. C B E) auf dem Gehäuse. Bei unbekannten Typen bitte im Datenblatt prüfen.</li>
@@ -2396,20 +2398,26 @@ function bbAnalyse() {
 }
 
 /* ── 2. Geometrie ─────────────────────────────────────────────── */
+/* Mit A.rails: halbes Brett (30 Reihen) mit je zwei Potenzialschienen oben und unten (5er-Gruppen).
+   Unten (zum ESP32 hin): innen Plus, außen Minus; oben gespiegelt. */
 function bbGeom(A, NC, nL, rot, topPad) {
-  const bx = 114, by = 12 + topPad;
-  const hyR = r => { const i = BB_ROWS.indexOf(r); return by + 34 + 22 * i + (i >= 5 ? 22 : 0); };
-  const bottom = by + 286, L = Math.max(nL, 1);
+  const bx = 114, by = 12 + topPad, RB = A.rails ? 58 : 0, my = by + RB;
+  const hyR = r => { const i = BB_ROWS.indexOf(r); return my + 34 + 22 * i + (i >= 5 ? 22 : 0); };
+  const bottom = my + 286 + RB, L = Math.max(nL, 1);
+  const hx = c => bx + 30 + 22 * (c - 1);
+  const railHole = c => !!A.rails && c >= 2 && c <= NC && (c - 2) % 6 < 5;
   const gap = Math.max(42, 16 + 9 * (L - 1) + 18);
   const ch0 = bottom + gap - 18 - 9 * (L - 1), ex = bx + 12, ey = bottom + gap;
   return {
-    NC, bx, by, rot, bottom, ex, ey, hyR, hasEsp: !!A.esp,
-    hx: c => bx + 30 + 22 * (c - 1), yd: d => hyR(BB_ROWS[9 - d]),
+    NC, bx, by, my, rot, bottom, ex, ey, hyR, hasEsp: !!A.esp, rails: !!A.rails,
+    hx, yd: d => hyR(BB_ROWS[9 - d]), railHole,
+    railY: { tminus: by + 18, tplus: by + 40, plus: my + 286 + 18, minus: my + 286 + 40 },
+    railX: x => { const c = clamp(Math.round((x - hx(1)) / 22) + 1, 2, NC); for (const d of [0, 1, -1, 2, -2]) if (railHole(c + d)) return hx(c + d); return hx(c); },
     pinY: ey + 16, farPinY: ey + 94,
     chY: l => ch0 + 9 * l, botY: l => ey + 122 + 9 * l,
     leftX: l => ex - 24 - 9 * l, rightX: l => ex + 422 + 9 * l,
     slotX: s => ex + 18 + 22 * s,
-    extX: i => ex + 18 + 22 * ((A.esp ? 21 : 0) + i)
+    extX: i => ex + 18 + 22 * (A.esp ? 21 + i : 1 + 2 * i)
   };
 }
 function bbCandPos(cd, G) {
@@ -2562,6 +2570,18 @@ function bbEval(A, cols, G, memo, pins) {
   }
   const ws = [];
   const wire = (i, src, second) => {
+    const rail = A.nets[i].rail;
+    if (rail) {   // Kabel vom ESP32 bzw. der Klemme in die Potenzialschiene
+      let best = null, bc = 1e9;
+      for (const cd of src.cands) {
+        const q = bbCandPos(cd, G), xt = G.railX(q.x);
+        const cc = (Math.abs(q.x - xt) < 1 ? 0 : 10) + (q.near ? 0 : 150);
+        if (cc < bc) { bc = cc; best = { cd, q, xt }; }
+      }
+      cost += bc;
+      ws.push({ net: i, cd: best.cd, q: best.q, xs: best.q.x, near: best.q.near, xt: best.xt, xh: null, yt: G.railY[rail], cls: A.nets[i].cls, rail, second });
+      return;
+    }
     const xh = G.hx(cols[i]), xt = second ? xh + 11 : xh;
     let best = null, bc = 1e9;
     for (const cd of src.cands) {
@@ -2573,7 +2593,9 @@ function bbEval(A, cols, G, memo, pins) {
     ws.push({ net: i, cd: best.cd, q: best.q, xs: best.q.x, near: best.q.near, xt, xh: second ? xh : null, yt: G.yd(second ? 1 : 0), cls: A.nets[i].cls, second });
   };
   A.nets.forEach((n, i) => { if (n.src) wire(i, n.src, false); if (n.src2) wire(i, n.src2, true); });
-  const pack = bbPack(A, cols, G.NC, ws.filter(w => !w.second).map(w => cols[w.net]), ws.filter(w => w.second).map(w => cols[w.net]), pins);
+  const jcols = ws.filter(w => !w.second && !w.rail).map(w => cols[w.net]);
+  A.nets.forEach((n, i) => { if (n.rail) { jcols.push(cols[i]); if (!G.railHole(cols[i])) cost += 30; } });   // Kabel von Zeile j zur Schiene
+  const pack = bbPack(A, cols, G.NC, jcols, ws.filter(w => w.second && !w.rail).map(w => cols[w.net]), pins);
   let route;
   if (memo) {
     const k = ws.map(w => w.xs + (w.near ? 'n' : 'f') + w.xt).join(';');
@@ -2638,10 +2660,10 @@ function bbAnneal(A, G, rnd, IT, memo, avoid) {
 function bbSplit(A, p, n) {
   const B = Object.assign({}, A, { nets: A.nets.slice(), parts: A.parts.map(q => Object.assign({}, q, { nets: q.nets.slice() })) });
   const nn = B.nets.length, src = B.nets[n];
-  B.nets.push({ root: src.root + "'", src: null, gnd: src.gnd, cls: src.cls, zone: src.zone, of: n });
+  B.nets.push({ root: src.root + "'", src: null, gnd: src.gnd, cls: src.cls, zone: src.zone, rail: src.rail, of: n });
   const q = B.parts[A.parts.indexOf(p)];
   q.nets = q.nets.map(x => x === n ? nn : x);
-  B.parts.push({ kind: 'bruecke', nets: [n, nn], title: 'Brücke' });
+  if (!src.rail) B.parts.push({ kind: 'bruecke', nets: [n, nn], title: 'Brücke' });   // an der Schiene hängt jede Reihe mit eigenem Kabel
   return B;
 }
 /* Eine Fünferreihe hat 5 Löcher: Knoten mit mehr Anschlüssen (Beine + Kabel) bekommen vorab eine zweite Reihe */
@@ -2660,11 +2682,23 @@ function bbPreSplit(A) {
   }
   return A;
 }
-function bbSolve(A, seed, avoid) {
+/* Potenzialschienen: GND an Minus, die Versorgung mit den meisten Beinen an Plus */
+function bbWithRails(A) {
+  const B = Object.assign({}, A, { rails: true, nets: A.nets.map(n => Object.assign({}, n)) });
+  const legs = i => A.parts.reduce((s, q) => s + q.nets.filter(x => x === i).length, 0);
+  const g = B.nets.findIndex(n => n.src && n.cls === 'gnd');
+  if (g >= 0) B.nets[g].rail = 'minus';
+  let v = -1;
+  B.nets.forEach((n, i) => { if (n.src && n.cls === 'vcc' && (v < 0 || legs(i) > legs(v))) v = i; });
+  if (v >= 0) B.nets[v].rail = 'plus';
+  return B;
+}
+function bbSolve(A, seed, avoid, brett) {
+  if (brett === 'schienen') A = bbWithRails(A);
   let best = null;
   const t0 = Date.now();
   A = bbPreSplit(A);
-  for (const NC of [17, 30]) {
+  for (const NC of brett === 'schienen' ? [30] : [17, 30]) {
     let AA = A, rots = A.esp ? [false, true] : [false];
     for (let round = 0; round < 4; round++) {
       const m = AA.nets.length;
@@ -2866,9 +2900,21 @@ function bbKlemme(xs, y, labels) {   // Klemmleiste für Spannungen und Anschlü
   return o;
 }
 function bbBrettSVG(G, pid, zonen) {
-  const x = G.bx, y = G.by, W = 22 * (G.NC - 17);
-  const o = [`<rect class="sb-platte" x="${x}" y="${y}" width="${412 + W}" height="286" rx="10"/>`,
+  const x = G.bx, y = G.my, W = 22 * (G.NC - 17);
+  const o = [`<rect class="sb-platte" x="${x}" y="${G.by}" width="${412 + W}" height="${G.bottom - G.by}" rx="10"/>`,
     `<rect class="sb-graben" x="${x + 6}" y="${y + 137}" width="${400 + W}" height="14" rx="3"/>`];
+  if (G.rails) {
+    const R = G.railY, xr = x + 412 + W;
+    for (const [yy, plus, side] of [[R.tminus, 0, -1], [R.tplus, 1, 1], [R.plus, 1, -1], [R.minus, 0, 1]]) {
+      const col = plus ? '#dc2626' : '#2563eb', yl = yy + side * 11;
+      o.push(`<line x1="${x + 22}" y1="${bf(yl)}" x2="${xr - 22}" y2="${bf(yl)}" stroke="${col}" stroke-width="2"/>`);
+      o.push(`<text x="${x + 12}" y="${bf(yy + 4.5)}" style="font-size: 13px; font-weight: 700; fill: ${col}" text-anchor="middle">${plus ? '+' : '−'}</text>`);
+      o.push(`<text x="${xr - 12}" y="${bf(yy + 4.5)}" style="font-size: 13px; font-weight: 700; fill: ${col}" text-anchor="middle">${plus ? '+' : '−'}</text>`);
+      let h = '';
+      for (let c = 1; c <= G.NC; c++) if (G.railHole(c)) h += `<rect class="sb-loch" x="${bf(G.hx(c) - 4)}" y="${bf(yy - 4)}" width="8" height="8" rx="1.5"/>`;
+      o.push(`<g>${h}</g>`);
+    }
+  }
   if (zonen.length) o.push('<g class="sb-zone">' + zonen.map(([c, h, cls]) =>
     `<rect class="${cls}" x="${bf(G.hx(c) - 10)}" y="${bf(G.hyR(h === 'oben' ? 'a' : 'f') - 11)}" width="20" height="110" rx="5"/>`).join('') + '</g>');
   for (const r of 'af') o.push(`<rect x="${bf(G.hx(1) - 11)}" y="${bf(G.hyR(r) - 11)}" width="${374 + W}" height="110" fill="url(#${pid}-loecher)"/>`);
@@ -3032,6 +3078,13 @@ function bbBuild(A0, sol, opt) {
                           : [Math.min(...xs) - 6, y - 6, Math.max(...xs) + 6, y + 6];
     return { own, p, cs, d, box };
   });
+  /* Kabel von Zeile j in die Potenzialschiene, eins je Fünferreihe eines Schienen-Knotens */
+  A.nets.forEach((n, i) => {
+    if (!n.rail) return;
+    const x = hx(cols[i]), rx = G.railX(x), ry = G.railY[n.rail];
+    s.push(Math.abs(rx - x) < 1 ? bbDraht([[x, yd(0)], [x, ry]], n.cls) : bbSprung(x, yd(0), rx, ry, n.cls));
+    steps.push(`Kabel von ${bbHole(0, cols[i])} zur ${n.rail === 'plus' ? 'Plus' : 'Minus'}schiene`);
+  });
   /* Brücken über den Mittelsteg */
   for (const b of pk.bridges) {
     s.push(bbDraht([[hx(b.c), yd(4)], [hx(b.c), yd(5)]], A.nets[b.n].cls || A.nets[b.n].zone));
@@ -3070,9 +3123,10 @@ function bbBuild(A0, sol, opt) {
     const pl = ev.route.polys[i];
     pl.forEach(q => ext(q[0], q[1]));
     s.push(bbDraht(pl, w.cls || 'd'));
-    const n = A.nets[w.net], ziel = bbHole(w.second ? 1 : 0, cols[w.net]);
-    const von = w.cd.type === 'ext' ? `von Anschluss „${A.ext[w.cd.i].label}“` : `von ${/^IO/.test(n.src.name) ? 'Pin ' + n.src.name.slice(2) : n.src.name} des ESP32`;
-    steps.push(`${BB_KABEL[w.cls || 'd']} Kabel ${von} nach ${ziel}`);
+    const n = A.nets[w.net], src = w.second ? n.src2 : n.src;
+    const ziel = w.rail ? `zur ${w.rail === 'plus' ? 'Plus' : 'Minus'}schiene (unten)` : 'nach ' + bbHole(w.second ? 1 : 0, cols[w.net]);
+    const von = w.cd.type === 'ext' ? `von Anschluss „${A.ext[w.cd.i].label}“` : `von ${/^IO/.test(src.name) ? 'Pin ' + src.name.slice(2) : src.name} des ESP32`;
+    steps.push(`${BB_KABEL[w.cls || 'd']} Kabel ${von} ${ziel}`);
   });
   if (esp) s.push(esp.rings);
   if (A.esp && G.rot) steps.unshift('ESP32 um 180° gedreht (USB rechts).');
@@ -3091,6 +3145,7 @@ function bbBuild(A0, sol, opt) {
 }
 
 /* ── 8. Fenster ───────────────────────────────────────────────── */
+let bbBrett = 'klein';   // gewählte Brettgröße, solange die App offen ist
 function openBreadboard() {
   const A = bbAnalyse();
   if (A.errs.length) return info('Steckbrett-Ansicht', A.errs.join('\n\n'));
@@ -3102,6 +3157,10 @@ function openBreadboard() {
       <button class="btn-ed" id="bb-undo" title="Letzte Verschiebung zurücknehmen (Strg/⌘+Z)">↶ Rückgängig</button>
       <button class="btn-ed" id="bb-again" title="Eine andere Verteilung auf dem Brett ausprobieren (verwirft Verschiebungen von Hand)">Andere Anordnung</button>
       <button class="btn-ed" id="bb-rot" title="ESP32 um 180° drehen (USB links/rechts)">ESP32 drehen</button>
+      <select id="bb-brett" title="Steckbrett">
+        <option value="klein">Kleines Brett (17 Reihen)</option>
+        <option value="schienen">Halbes Brett mit Potenzialschienen (30 Reihen)</option>
+      </select>
       <span class="sp"></span>
       <button class="btn-ed" id="bb-copy" title="SVG mit den Klassen von py.nitbw.de (Stil aus shared.css) in die Zwischenablage">Für py.nitbw.de kopieren</button>
       <button class="btn-ed" id="bb-png">PNG export</button>
@@ -3124,7 +3183,7 @@ function openBreadboard() {
     $('bb-undo').disabled = !hist.length;
   };
   const show = () => {
-    const sol = bbSolve(A, seed, seen);
+    const sol = bbSolve(A, seed, seen, bbBrett);
     seen[sol.rot ? 1 : 0].add(sol.cols.join(','));
     st = { sol, pins: new Map() }; hist.length = 0;
     render();
@@ -3209,6 +3268,8 @@ function openBreadboard() {
   $('bb-again').onclick = () => { seed++; show(); };
   $('bb-undo').onclick = undoBB;
   $('bb-rot').onclick = () => apply(() => { st.sol.rot = !st.sol.rot; });
+  $('bb-brett').value = bbBrett;
+  $('bb-brett').onchange = e => { bbBrett = e.target.value; seen[0].clear(); seen[1].clear(); seed = 1; show(); };
   $('bb-svg').onclick = () => download(docName + '-steckbrett.svg', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + cur.svg], { type: 'image/svg+xml' }));
   $('bb-png').onclick = () => {
     const sc = 2, img = new Image();
@@ -3335,7 +3396,7 @@ window.SP = {
   moveComp(id, x, y) { const c = getComp(id); sel = new Set([id]); const att = captureAtt(new Set([id])); c.x = x; c.y = y; applyAtt(att); commit(); },
   rotate(id) { sel = new Set([id]); rotateSel(); }, addCustom, route, cleanPts,
   _bb: { bbAnalyse, bbSolve, bbEval, bbGeom, bbBuild },
-  breadboard(seed) { const A = bbAnalyse(); if (A.errs.length) return { errs: A.errs }; const sol = bbSolve(A, seed || 1); return Object.assign({ A, sol }, bbBuild(A, sol)); }
+  breadboard(seed, brett) { const A = bbAnalyse(); if (A.errs.length) return { errs: A.errs }; const sol = bbSolve(A, seed || 1, null, brett); return Object.assign({ A, sol }, bbBuild(A, sol)); }
 };
 })();
 </script>
