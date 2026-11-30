@@ -457,7 +457,7 @@ kbd {
           <li><b>Steckbrett</b> in der Menüleiste setzt den Schaltplan auf ein Steckbrett mit 17 Fünferreihen, im Stil der Zeichnungen auf py.nitbw.de. Als Mikrocontroller dient das Board <b>ESP32 (py.nitbw.de)</b> aus der Leiste (das Board aus Kapitel 1).</li>
           <li>Möglich sind Widerstand, Potentiometer, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
           <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
-          <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene.</li>
+          <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene. Eine zweite Versorgung (z. B. 3,3 V neben 9 V) kommt an die obere Plusschiene; ihre Bauteile stecken dann in der oberen Hälfte, und die beiden Minusschienen sind links außen verbunden.</li>
           <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
           <li><b>Von Hand verschieben:</b> Ein Bauteil nach oben oder unten ziehen wechselt seine Zeile; nach links oder rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Eine farbige Fünferreihe in der unteren Hälfte lässt sich seitlich ziehen und tauscht dann den Platz. Die Kabel zum ESP32 werden jedes Mal neu verlegt. Passt etwas danach nicht mehr, wird die Änderung zurückgenommen. <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> bzw. <b>↶ Rückgängig</b> nimmt die letzte Verschiebung zurück, <b>ESP32 drehen</b> dreht das Board um 180°.</li>
           <li>Bei Transistoren steht die Belegung (z. B. C B E) auf dem Gehäuse. Bei unbekannten Typen bitte im Datenblatt prüfen.</li>
@@ -2412,6 +2412,7 @@ function bbGeom(A, NC, nL, rot, topPad) {
     NC, bx, by, my, rot, bottom, ex, ey, hyR, hasEsp: !!A.esp, rails: !!A.rails,
     hx, yd: d => hyR(BB_ROWS[9 - d]), railHole,
     railY: { tminus: by + 18, tplus: by + 40, plus: my + 286 + 18, minus: my + 286 + 40 },
+    topX: l => bx + 412 + 22 * (NC - 17) + 14 + 9 * l,
     railX: x => { const c = clamp(Math.round((x - hx(1)) / 22) + 1, 2, NC); for (const d of [0, 1, -1, 2, -2]) if (railHole(c + d)) return hx(c + d); return hx(c); },
     pinY: ey + 16, farPinY: ey + 94,
     chY: l => ch0 + 9 * l, botY: l => ey + 122 + 9 * l,
@@ -2452,6 +2453,11 @@ function bbCross(P, Q) { let n = 0; for (const a of bbSegs(P)) for (const b of b
    gewählt, dass sich möglichst wenig kreuzt. */
 function bbRoute(ws, G) {
   const poly0 = (w, l) => {
+    if (w.top) {   // zur oberen Schiene: rechts am Brett vorbei nach oben, dann ins letzte Schienenloch
+      const xr = G.topX(l);
+      return w.near ? [[w.xs, G.pinY], [w.xs, G.chY(l)], [xr, G.chY(l)], [xr, w.yt], [w.xt, w.yt]]
+                    : [[w.xs, G.farPinY], [w.xs, G.botY(l)], [xr, G.botY(l)], [xr, w.yt], [w.xt, w.yt]];
+    }
     if (w.near && Math.abs(w.xs - w.xt) < 1) return [[w.xs, G.pinY], [w.xt, w.yt]];
     if (w.near) return [[w.xs, G.pinY], [w.xs, G.chY(l)], [w.xt, G.chY(l)], [w.xt, w.yt]];
     const L0 = G.leftX(0), R0 = G.rightX(0);
@@ -2487,9 +2493,16 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
   const free = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (!inB(c) || occ[d][c]) return false; return true; };
   const freeSoft = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (inB(c) && occ[d][c]) return false; return true; };
   const mark = (d, lo, hi) => { if (d > 9) return; for (let c = lo; c <= hi; c++) if (inB(c)) occ[d][c] = 1; };
-  const out = [], bridges = [];
+  const out = [], bridges = [], topJ = [], nearOn = new Set(), later = [];
   let cost = 0;
   const failed = [], dipAt = new Map();   // OPV (Index in A.parts) → erste Spalte
+  /* Knoten an der oberen Plusschiene (zweite Versorgung): Ihre Fünferreihe liegt oben (a–e) und hängt mit
+     einem Kabel aus Zeile a an der Schiene. Die untere Reihe derselben Spalte braucht dann eine Brücke. */
+  const topOnly = n => A.nets[n].top && !A.nets[n].rail;
+  A.nets.forEach((n, i) => {
+    if (!topOnly(i)) return;
+    const c = cols[i]; far[c] = i; occ[9][c] = 1; topJ.push({ c, n: i }); cost += 40;
+  });
   for (const p of parts) {
     const cs = p.nets.map(n => cols[n]), lo = Math.min(...cs), hi = Math.max(...cs);
     if (cs.length > 2) {
@@ -2526,7 +2539,10 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
       for (let d = 2; d <= 6; d++) mark(d, lo - (d > 2 ? 1 : 0), hi + (d > 2 ? 1 : 0));
       out.push({ p, cs, d: 2 }); continue;
     }
-    const pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind], tall = BB_TALL[p.kind] || 0;
+    let pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind];
+    const tall = BB_TALL[p.kind] || 0;
+    if (!(pins && pins.has(p)) && p.nets.some(n => topOnly(n) || A.nets[n].oben))   // erst oben probieren
+      pref = (tall ? [5, 6, 7, 8] : [7, 8, 6, 5, 9]).concat(pref.filter(d => d < 5));
     let placed = false;
     for (let i = 0; i < pref.length && !placed; i++) {
       const d = pref[i];
@@ -2538,12 +2554,27 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
         cs.forEach((c, j) => {
           const n = p.nets[j];
           if (far[c] === n) return;
-          if (far[c] !== -1 || occ[4][c] || occ[5][c] || need.some(q => q[0] === c)) ok = false; else need.push([c, n]);
+          if (far[c] !== -1 || need.some(q => q[0] === c)) { ok = false; return; }
+          /* GND kann oben direkt an die obere Minusschiene, sonst Brücke über den Mittelsteg */
+          if (A.nets[n].top && !occ[9][c] && d !== 9) need.push([c, n, 'top']);
+          else if (A.rails && !occ[4][c] && !occ[5][c]) need.push([c, n, 'br']);   // Brücke erst am Ende, falls unten etwas am Knoten hängt
+          else if (!occ[4][c] && !occ[5][c] && d !== 5) need.push([c, n, 'br']);
+          else ok = false;
         });
       }
-      if (d === 5 && need.length) ok = false;   // Brücke über den Mittelsteg braucht das Loch in Zeile e
+      if (ok && d <= 4) {   // Bein an einem Knoten der oberen Schiene: untere Reihe über eine Brücke anschließen
+        cs.forEach((c, j) => {
+          const n = p.nets[j];
+          if (!topOnly(n) || nearOn.has(c) || need.some(q => q[0] === c)) return;
+          if (occ[4][c] || occ[5][c] || d === 4) ok = false; else need.push([c, n, 'up']);
+        });
+      }
       if (!ok) continue;
-      need.forEach(([c, n]) => { far[c] = n; occ[4][c] = occ[5][c] = 1; bridges.push({ c, n }); cost += 150; });
+      need.forEach(([c, n, t]) => {
+        if (t === 'top') { far[c] = n; occ[9][c] = 1; topJ.push({ c, n }); cost += 40; }
+        else if (t === 'br' && A.rails) { far[c] = n; later.push({ c, n }); }
+        else { if (t === 'br') far[c] = n; else nearOn.add(c); occ[4][c] = occ[5][c] = 1; bridges.push({ c, n, t }); cost += 150; }
+      });
       mark(d, lo, hi);
       for (let t = 1; t <= tall; t++) mark(d + t, lo, hi);
       out.push({ p, cs, d });
@@ -2551,7 +2582,19 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
     }
     if (!placed) failed.push(p);
   }
-  return { out, bridges, far, failed, fail: failed.length, cost: cost + failed.length * BB_FAIL };
+  /* Fünferreihen, die unten wirklich benutzt werden; Brücken nach oben zu Knoten ohne Benutzung unten entfallen */
+  const nearUsed = new Set([...wireCols, ...(wireCols2 || []), ...nearOn]);
+  for (const o of out) if (o.d <= 4) o.cs.forEach(c => nearUsed.add(c));
+  const keep = bridges.filter(b => b.t !== 'br' || nearUsed.has(b.c));
+  cost -= 150 * (bridges.length - keep.length);
+  let brFail = 0;
+  for (const b of later) {
+    if (!nearUsed.has(b.c)) continue;
+    if (occ[4][b.c] || occ[5][b.c]) { brFail++; continue; }
+    occ[4][b.c] = occ[5][b.c] = 1; keep.push({ c: b.c, n: b.n, t: 'br' }); cost += 150;
+  }
+  const fail = failed.length + brFail;
+  return { out, bridges: keep, topJ, nearOn, nearUsed, far, failed, fail, cost: cost + fail * BB_FAIL };
 }
 const BB_FAIL = 8000;
 
@@ -2570,6 +2613,13 @@ function bbEval(A, cols, G, memo, pins) {
   }
   const ws = [];
   const wire = (i, src, second) => {
+    if (A.nets[i].top && !A.nets[i].rail) {   // zweite Versorgung: Kabel zur oberen Plusschiene
+      let best = null, bc = 1e9;
+      for (const cd of src.cands) { const q = bbCandPos(cd, G), cc = 30 + (q.near ? 0 : 150); if (cc < bc) { bc = cc; best = { cd, q }; } }
+      cost += bc;
+      ws.push({ net: i, cd: best.cd, q: best.q, xs: best.q.x, near: best.q.near, xt: G.hx(G.NC), xh: null, yt: G.railY.tplus, cls: A.nets[i].cls, rail: 'tplus', top: true, second });
+      return;
+    }
     const rail = A.nets[i].rail;
     if (rail) {   // Kabel vom ESP32 bzw. der Klemme in die Potenzialschiene
       let best = null, bc = 1e9;
@@ -2660,10 +2710,10 @@ function bbAnneal(A, G, rnd, IT, memo, avoid) {
 function bbSplit(A, p, n) {
   const B = Object.assign({}, A, { nets: A.nets.slice(), parts: A.parts.map(q => Object.assign({}, q, { nets: q.nets.slice() })) });
   const nn = B.nets.length, src = B.nets[n];
-  B.nets.push({ root: src.root + "'", src: null, gnd: src.gnd, cls: src.cls, zone: src.zone, rail: src.rail, of: n });
+  B.nets.push({ root: src.root + "'", src: null, gnd: src.gnd, cls: src.cls, zone: src.zone, rail: src.rail, top: src.top, of: n });
   const q = B.parts[A.parts.indexOf(p)];
   q.nets = q.nets.map(x => x === n ? nn : x);
-  if (!src.rail) B.parts.push({ kind: 'bruecke', nets: [n, nn], title: 'Brücke' });   // an der Schiene hängt jede Reihe mit eigenem Kabel
+  if (!src.rail && !src.top) B.parts.push({ kind: 'bruecke', nets: [n, nn], title: 'Brücke' });   // an der Schiene hängt jede Reihe mit eigenem Kabel
   return B;
 }
 /* Eine Fünferreihe hat 5 Löcher: Knoten mit mehr Anschlüssen (Beine + Kabel) bekommen vorab eine zweite Reihe */
@@ -2691,6 +2741,21 @@ function bbWithRails(A) {
   let v = -1;
   B.nets.forEach((n, i) => { if (n.src && n.cls === 'vcc' && (v < 0 || legs(i) > legs(v))) v = i; });
   if (v >= 0) B.nets[v].rail = 'plus';
+  /* zweite Versorgung an die obere Plusschiene; dann hängt GND auch oben (Minusschienen verbunden) */
+  let t = -1;
+  B.nets.forEach((n, i) => { if (i !== v && n.src && n.cls === 'vcc' && !n.rail && (t < 0 || legs(i) > legs(t))) t = i; });
+  if (t >= 0) {
+    B.nets[t].top = 'tplus'; if (g >= 0) B.nets[g].top = 'tminus';
+    /* Knoten ohne eigenes Kabel, die über Bauteile an der zweiten Versorgung hängen, gehören auch nach oben */
+    let ch = true;
+    while (ch) {
+      ch = false;
+      B.nets.forEach((n, i) => {
+        if (n.oben || n.top || n.rail || n.src || n.dummy) return;
+        if (A.parts.some(q => q.nets.includes(i) && q.nets.some(x => B.nets[x].oben || (B.nets[x].top && !B.nets[x].rail)))) { n.oben = true; ch = true; }
+      });
+    }
+  }
   return B;
 }
 function bbSolve(A, seed, avoid, brett) {
@@ -2719,6 +2784,7 @@ function bbSolve(A, seed, avoid, brett) {
       rots = [bestR.rot];
       /* Teil, das nicht passt: den Knoten mit den meisten Beinen aufteilen */
       const p = ev.pack.failed[0];
+      if (!p) break;
       const legs = n => AA.parts.reduce((s, q) => s + q.nets.filter(x => x === n).length, 0) + (AA.nets[n].src ? 1 : 0);
       /* zuerst einen Knoten, den sich das Teil mit einem anderen festen Bauteil (OPV, Transistor, Poti, Modul) teilt */
       const fest = n => AA.parts.some(q => q !== p && q.nets.length > 2 && q.nets.includes(n));
@@ -2969,7 +3035,7 @@ function bbBuild(A0, sol, opt) {
   const hx = G.hx, yd = G.yd;
 
   const zonen = [];
-  A.nets.forEach((n, i) => { if (n.zone) zonen.push([cols[i], 'unten', 'f-' + n.zone]); });
+  A.nets.forEach((n, i) => { if (n.zone && pk.nearUsed.has(cols[i])) zonen.push([cols[i], 'unten', 'f-' + n.zone]); });
   pk.out.forEach(o => { if (o.p.kind === 'sprung' && A.nets[o.p.nets[0]].zone) zonen.push([o.k, 'oben', 'f-' + A.nets[o.p.nets[0]].zone]); });
   pk.far.forEach((n, c) => { if (n >= 0) zonen.push([c, 'oben', 'f-' + A.nets[n].zone]); });
   s.push(bbBrettSVG(G, pid, zonen));
@@ -3085,6 +3151,18 @@ function bbBuild(A0, sol, opt) {
     s.push(Math.abs(rx - x) < 1 ? bbDraht([[x, yd(0)], [x, ry]], n.cls) : bbSprung(x, yd(0), rx, ry, n.cls));
     steps.push(`Kabel von ${bbHole(0, cols[i])} zur ${n.rail === 'plus' ? 'Plus' : 'Minus'}schiene`);
   });
+  /* Kabel aus Zeile a in die oberen Schienen; die Minusschienen oben und unten links verbunden */
+  for (const j of pk.topJ) {
+    const n = A.nets[j.n], x = hx(j.c), rx = G.railX(x), top = n.rail ? 'tminus' : 'tplus', ry = G.railY[top];
+    s.push(Math.abs(rx - x) < 1 ? bbDraht([[x, yd(9)], [x, ry]], n.cls || n.zone) : bbSprung(x, yd(9), rx, ry, n.cls || n.zone));
+    steps.push(`Kabel von a${j.c} zur oberen ${top === 'tplus' ? 'Plus' : 'Minus'}schiene`);
+  }
+  if (pk.topJ.some(j => A.nets[j.n].rail)) {
+    const xl = G.bx - 8, x2 = hx(2);
+    s.push(bbDraht([[x2, G.railY.minus], [xl, G.railY.minus], [xl, G.railY.tminus], [x2, G.railY.tminus]], 'gnd'));
+    ext(xl - 6, G.railY.minus);
+    steps.push('schwarzes Kabel links außen von der unteren zur oberen Minusschiene');
+  }
   /* Brücken über den Mittelsteg */
   for (const b of pk.bridges) {
     s.push(bbDraht([[hx(b.c), yd(4)], [hx(b.c), yd(5)]], A.nets[b.n].cls || A.nets[b.n].zone));
@@ -3124,7 +3202,8 @@ function bbBuild(A0, sol, opt) {
     pl.forEach(q => ext(q[0], q[1]));
     s.push(bbDraht(pl, w.cls || 'd'));
     const n = A.nets[w.net], src = w.second ? n.src2 : n.src;
-    const ziel = w.rail ? `zur ${w.rail === 'plus' ? 'Plus' : 'Minus'}schiene (unten)` : 'nach ' + bbHole(w.second ? 1 : 0, cols[w.net]);
+    const ziel = w.top ? 'zur oberen Plusschiene (rechts am Brett vorbei)'
+      : w.rail ? `zur ${w.rail === 'plus' ? 'Plus' : 'Minus'}schiene (unten)` : 'nach ' + bbHole(w.second ? 1 : 0, cols[w.net]);
     const von = w.cd.type === 'ext' ? `von Anschluss „${A.ext[w.cd.i].label}“` : `von ${/^IO/.test(src.name) ? 'Pin ' + src.name.slice(2) : src.name} des ESP32`;
     steps.push(`${BB_KABEL[w.cls || 'd']} Kabel ${von} ${ziel}`);
   });
