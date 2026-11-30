@@ -2498,12 +2498,15 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
   const parts = pins && pins.size ? base.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : base;
   const occ = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));
   const far = new Array(NC + 2).fill(-1);   // Knoten, dem die obere Fünferreihe (a–e) gehört
-  for (const c of wireCols) occ[0][c] = 1;
-  for (const c of wireCols2 || []) { occ[0][c] = 1; occ[1][c] = 1; }
+  for (const c of wireCols) occ[0][c] = 2;   // 2 = Kabelende (vom ESP32 bzw. zur Schiene)
+  for (const c of wireCols2 || []) { occ[0][c] = 2; occ[1][c] = 2; }
   const inB = c => c >= 1 && c <= NC;
   const free = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (!inB(c) || occ[d][c]) return false; return true; };
   const freeSoft = (d, lo, hi) => { if (d > 9) return true; for (let c = lo; c <= hi; c++) if (inB(c) && occ[d][c]) return false; return true; };
   const mark = (d, lo, hi) => { if (d > 9) return; for (let c = lo; c <= hi; c++) if (inB(c)) occ[d][c] = 1; };
+  const wocc = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));   // Löcher, über die schon ein Kabel läuft
+  /* über ein Bauteil zählt voll, über ein Kabelende oder ein anderes Kabel weniger */
+  const hit = (d, c) => !inB(c) ? 0 : occ[d][c] === 1 ? 1 : occ[d][c] === 2 ? 0.25 : wocc[d][c] ? 0.5 : 0;
   const out = [], bridges = [], topJ = [], nearOn = new Set(), later = [];
   let cost = 0;
   const failed = [], dipAt = new Map();   // OPV (Index in A.parts) → erste Spalte
@@ -2527,22 +2530,54 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
       dipAt.set(p.dip != null ? p.dip : A.parts.indexOf(p), lo);
       out.push({ p, cs, d: 4 }); continue;
     }
+    /* Kabel auf dem Brett (Steckkabel vom OPV, Drahtbrücken): Weg mit den wenigsten überdeckten Bauteilen
+       und Kabeln wählen; jedes überdeckte Loch kostet, damit die Suche solche Anordnungen meidet. */
     if (p.kind === 'sprung') {
       const c0 = dipAt.get(p.dip), m = cs[0];
       if (c0 == null) { failed.push(p); continue; }
-      const k = c0 + p.pos;
-      const dn = (pins && pins.has(p) ? [pins.get(p)] : [4, 3, 2, 1, 0]).find(d => d <= 4 && free(d, m, m));
-      const df = [6, 7, 8, 9].find(d => free(d, k, k));
-      if (dn == null || df == null) { failed.push(p); continue; }
-      mark(dn, m, m); mark(df, k, k);
-      out.push({ p, cs, d: dn, df, k }); continue;
+      const k = c0 + p.pos, step = Math.sign(m - k);
+      let best = null;
+      for (const dn of pins && pins.has(p) ? [pins.get(p)] : [4, 3, 2, 1, 0]) {
+        if (dn > 4 || !free(dn, m, m)) continue;
+        for (const df of [6, 7, 8, 9]) {
+          if (!free(df, k, k)) continue;
+          /* erst in Zeile df seitlich bis Spalte m, dann senkrecht über den Mittelsteg nach unten */
+          const path = [];
+          if (step) for (let c = k + step; c !== m + step; c += step) path.push([df, c]);
+          for (let d = df - 1; d > dn; d--) path.push([d, m]);
+          const x = path.reduce((t, [d, c]) => t + hit(d, c), 0), score = x * 100 + (df - 6) + (4 - dn);
+          if (!best || score < best.score) best = { dn, df, path, x, score };
+        }
+      }
+      if (!best) { failed.push(p); continue; }
+      mark(best.dn, m, m); mark(best.df, k, k); best.path.forEach(([d, c]) => { if (inB(c)) wocc[d][c] = 1; });
+      out.push({ p, cs, d: best.dn, df: best.df, k, over: best.x }); cost += 200 * best.x; continue;
     }
-    if (p.kind === 'bruecke') {   // Drahtbrücke: braucht nur ihre zwei Endlöcher, darf über Bauteile hinweg
-      const pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF.bruecke;
-      const d = pref.find(d => !occ[d][lo] && !occ[d][hi]);
-      if (d == null) { failed.push(p); continue; }
-      occ[d][lo] = occ[d][hi] = 1;
-      out.push({ p, cs, d }); cost += pref.indexOf(d) * 3; continue;
+    if (p.kind === 'bruecke') {
+      /* Drahtbrücke: Endlöcher d1 (Spalte lo) und d2 (Spalte hi), dazwischen rechtwinklig: an der eigenen
+         Fünferreihe entlang bis Zeile r, dort seitlich, dann an der anderen Reihe entlang */
+      const rows = pins && pins.has(p) ? [pins.get(p)] : BB_PREF.bruecke;
+      let best = null;
+      const tryPath = (d1, d2, r) => {
+            const path = [];
+            for (let d = d1; d !== r; d += Math.sign(r - d1)) if (d !== d1) path.push([d, lo]);
+            if (r !== d1) path.push([r, lo]);
+            for (let c = lo + 1; c < hi; c++) path.push([r, c]);
+            if (r !== d2) path.push([r, hi]);
+            for (let d = r; d !== d2; d += Math.sign(d2 - r)) if (d !== r) path.push([d, hi]);
+            const x = path.reduce((t, [d, c]) => t + hit(d, c), 0);
+            const score = x * 100 + 4 * (Math.abs(d1 - r) + Math.abs(d2 - r)) + rows.indexOf(d1) + rows.indexOf(d2);
+            if (!best || score < best.score) best = { d1, d2, r, path, x, score };
+      };
+      /* erst gerade Wege; nur wenn jeder über etwas läuft, auch die rechtwinkligen */
+      for (const d of rows) if (!occ[d][lo] && !occ[d][hi]) tryPath(d, d, d);
+      if (!best || best.x > 0)
+        for (const d1 of rows) if (!occ[d1][lo]) for (const d2 of rows) if (!occ[d2][hi]) for (let r = 0; r <= 4; r++) tryPath(d1, d2, r);
+      if (!best) { failed.push(p); continue; }
+      occ[best.d1][lo] = occ[best.d2][hi] = 1;
+      best.path.forEach(([d, c]) => { wocc[d][c] = 1; });
+      out.push({ p, cs: cs[0] === lo ? cs : cs.slice().reverse(), d: best.d1, d2: best.d2, r: best.r, over: best.x });
+      cost += 200 * best.x + 2 * (Math.abs(best.d1 - best.r) + Math.abs(best.d2 - best.r)); continue;
     }
     if (p.kind === 'taster') {
       const [c1, c2] = cs, [n1, n2] = p.nets;
@@ -2808,12 +2843,12 @@ function bbSolve(A, seed, avoid, brett) {
   const better = (a, b) => !b || a.fail < b.fail || (a.fail === b.fail && a.cost < b.cost);
   let best = null;
   for (const NC of brett === 'schienen' ? [30] : [17, 30]) {
-    if (A.nets.length > NC) continue;
+    if (A.nets.length > NC || (best && Date.now() - t0 > 2500)) continue;
     const m0 = A.nets.length, rots = A.esp ? [false, true] : [false];
     let cur = run(A, NC, rots, 3, 1500 + 250 * m0);
     if (cur.fail) { const r2 = run(A, NC, rots, 2, 2500 + 300 * m0); if (better(r2, cur)) cur = r2; }   // gründlicher, bevor aufgeteilt wird
     /* Teil passt nicht: mehrere mögliche Aufteilungen ausprobieren und die beste nehmen */
-    for (let round = 0; round < 4 && cur.fail && Date.now() - t0 < 3000; round++) {
+    for (let round = 0; round < 4 && cur.fail && Date.now() - t0 < 3500; round++) {
       const AA = cur.A, p = cur.failed[0];
       if (!p) break;
       const legs = n => AA.parts.reduce((s, q) => s + q.nets.filter(x => x === n).length, 0) + (AA.nets[n].src ? 1 : 0);
@@ -2822,7 +2857,7 @@ function bbSolve(A, seed, avoid, brett) {
       let bestS = null;
       for (const n of cands) {
         const S = bbSplit(AA, p, n);
-        const r = run(S, NC, [cur.rot], 3, 2000 + 300 * S.nets.length);
+        const r = run(S, NC, [cur.rot], 2, 1500 + 250 * S.nets.length);
         if (better(r, bestS)) bestS = r;
         if (!r.fail && Date.now() - t0 > 2500) break;
       }
@@ -3014,6 +3049,12 @@ function bbSprung(x1, y1, x2, y2, cls) {
   return `<path class="w w-${cls}" d="M${bf(x1)},${bf(y1)} Q${bf(cx)},${bf(cy)} ${bf(x2)},${bf(y2)}"/>` +
     `<circle class="f-${cls}" cx="${bf(x1)}" cy="${bf(y1)}" r="3.5"/><circle class="f-${cls}" cx="${bf(x2)}" cy="${bf(y2)}" r="3.5"/>`;
 }
+/* Brücke, die über ein Bauteil springen muss: senkrecht an der eigenen Reihe, oben ein flacher Bogen */
+function bbHop(x1, y1, yr, x2, y2, cls) {
+  const h = Math.min(18, Math.abs(x2 - x1) / 3);
+  return `<path class="w w-${cls}" d="M${bf(x1)},${bf(y1)} L${bf(x1)},${bf(yr)} C${bf(x1)},${bf(yr - h)} ${bf(x2)},${bf(yr - h)} ${bf(x2)},${bf(yr)} L${bf(x2)},${bf(y2)}"/>` +
+    `<circle class="f-${cls}" cx="${bf(x1)}" cy="${bf(y1)}" r="3.5"/><circle class="f-${cls}" cx="${bf(x2)}" cy="${bf(y2)}" r="3.5"/>`;
+}
 function bbKlemme(xs, y, labels) {   // Klemmleiste für Spannungen und Anschlüsse, die nicht vom ESP32 kommen
   const x0 = xs[0] - 16, x1 = xs[xs.length - 1] + 16;
   let o = `<rect x="${bf(x0)}" y="${bf(y - 12)}" width="${bf(x1 - x0)}" height="74" rx="6" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>`;
@@ -3160,15 +3201,16 @@ function bbBuild(A0, sol, opt) {
       }
       case 'sprung': {
         const n = A.nets[p.nets[0]], k = pk.out[own].k, df = pk.out[own].df;
-        s.push(bbSprung(xs[0], y, hx(k), yd(df), n.cls || n.zone || 'd'));
+        s.push(bbDraht([[hx(k), yd(df)], [xs[0], yd(df)], [xs[0], y]], n.cls || n.zone || 'd'));
         steps.push(`Kabel von ${bbHole(df, k)} (OPV Pin ${p.pinNo}, ${p.pinName}) nach ${H(0)}`);
         break;
       }
       case 'bruecke': {
         const n = A.nets[p.nets[0]];
-        s.push(Math.abs(xs[0] - xs[1]) <= 22 ? bbDraht([[xs[0], y], [xs[1], y]], n.cls || n.zone)
-                                             : bbSprung(Math.min(...xs), y, Math.max(...xs), y, n.cls || n.zone));
-        steps.push(`Brücke (kurzes Kabel) von ${H(0)} nach ${H(1)}`);
+        const o = pk.out[own], y2 = yd(o.d2), yr = yd(o.r);
+        s.push(o.over >= 1 ? bbHop(xs[0], y, yr, xs[1], y2, n.cls || n.zone)   // über ein Bauteil hinweg: Bogen
+                           : bbDraht(cleanPts([[xs[0], y], [xs[0], yr], [xs[1], yr], [xs[1], y2]]), n.cls || n.zone));
+        steps.push(`Brücke (kurzes Kabel) von ${H(0)} nach ${bbHole(o.d2, cs[1])}`);
         body([lo - 5, y - 6, hi + 5, y + 6]);
         break;
       }
