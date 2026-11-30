@@ -6,13 +6,14 @@ Läuft im Browser (eine einzige HTML-Datei) und als Desktop-Version (Electron).
 ## Funktionen
 
 - Bauteile per Drag & Drop (Potentialschiene mit einstellbarer Spannung, GND-Schiene, Masse, Widerstand,
-  Kondensator, Elko, Spule, Diode, LED, NPN, PNP, N-/P-MOSFET, OPV, Taster, Schalter, Anschluss)
+  Kondensator, Elko, Spule, Diode, LED, NPN, PNP, N-/P-MOSFET, OPV, Taster, Schalter, Neopixel (WS2812), Anschluss)
 - Mikrocontroller-Boards mit den Pins in der Anordnung der echten Platine: ESP32 PICO-KIT V1,
   Raspberry Pi Pico 2 W, ESP32-C3 Mini (Super Mini); die Beschriftung dreht beim Drehen und Spiegeln mit
 - Leitungen rechtwinklig, automatische Verbindungspunkte, Bauteile drehen/spiegeln (Leitungen laufen mit)
 - Steckbrett-Ansicht: setzt den Schaltplan automatisch auf ein Steckbrett (17 Fünferreihen) mit dem ESP32-Board
   aus Kapitel 1 von py.nitbw.de, im Zeichenstil von `scripts/make_brett_svg.py`. OPV als DIP-8 über dem Mittelsteg.
   Wahlweise halbes Brett (30 Reihen) mit Potenzialschienen für GND und Versorgung, eine zweite Versorgung oben.
+  Ein „Anschluss“ mit Pinnamen (IO25, 3V3, GND …) wird mit dem ESP32 verbunden, auch ohne Board im Schaltplan.
   Bauteile und Fünferreihen lassen sich von Hand verschieben. Mit Bauanleitung (Loch für Loch),
   Export als SVG/PNG und SVG-Code für py.nitbw.de (Klassen `dia dia--brett`, Stil aus `shared.css`)
 - Eigene Bauteile zeichnen und ins Menü aufnehmen (Bauteil-Editor), Bibliotheken als Datei teilen
