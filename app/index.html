@@ -2174,7 +2174,7 @@ const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: '
 /* Zeilen, in denen ein Bauteil am liebsten steckt (in dieser Reihenfolge probiert). Hohe Bauteile (seitlich
    gezeichnet) verdecken die zwei Zeilen darüber; Zeile e (d = 5) bleibt frei für Brücken über den Mittelsteg. */
 const BB_PREF = { axial: [2, 1, 3, 4, 0, 7, 8, 6, 9], schalter: [2, 1, 3, 4, 0, 7, 8, 6, 9], to92: [3, 2, 1, 4, 0, 7, 8, 6, 9],
-  poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0, 7, 8, 6, 9], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
+  poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
   elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
 const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2, to92: 2 };
 const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5 };
@@ -2482,9 +2482,20 @@ function bbRoute(ws, G) {
 }
 
 /* ── 4. Bauteile in die Zeilen packen ─────────────────────────── */
+/* Packen mit der üblichen Reihenfolge; passt etwas nicht, zweiter Versuch: flache Bauteile vor den hohen,
+   lange zuerst. Das bessere Ergebnis zählt. */
 function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
+  const r1 = bbPack1(A, cols, NC, wireCols, wireCols2, pins, A.parts);
+  if (!r1.fail) return r1;
+  const rank = p => BB_ORDER[p.kind] <= 2 ? 0 : BB_TALL[p.kind] ? 2 : 1;
+  const span = p => { const cs = p.nets.map(n => cols[n]); return Math.max(...cs) - Math.min(...cs); };
+  const order = A.parts.slice().sort((a, b) => rank(a) - rank(b) || span(b) - span(a));
+  const r2 = bbPack1(A, cols, NC, wireCols, wireCols2, pins, order);
+  return r2.cost < r1.cost ? r2 : r1;
+}
+function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
   /* pins: von Hand gesetzte Zeilen (Bauteil → d); diese Bauteile kommen zuerst und nur in ihre Zeile */
-  const parts = pins && pins.size ? A.parts.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : A.parts;
+  const parts = pins && pins.size ? base.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : base;
   const occ = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));
   const far = new Array(NC + 2).fill(-1);   // Knoten, dem die obere Fünferreihe (a–e) gehört
   for (const c of wireCols) occ[0][c] = 1;
@@ -2525,6 +2536,13 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
       if (dn == null || df == null) { failed.push(p); continue; }
       mark(dn, m, m); mark(df, k, k);
       out.push({ p, cs, d: dn, df, k }); continue;
+    }
+    if (p.kind === 'bruecke') {   // Drahtbrücke: braucht nur ihre zwei Endlöcher, darf über Bauteile hinweg
+      const pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF.bruecke;
+      const d = pref.find(d => !occ[d][lo] && !occ[d][hi]);
+      if (d == null) { failed.push(p); continue; }
+      occ[d][lo] = occ[d][hi] = 1;
+      out.push({ p, cs, d }); cost += pref.indexOf(d) * 3; continue;
     }
     if (p.kind === 'taster') {
       const [c1, c2] = cs, [n1, n2] = p.nets;
@@ -2662,15 +2680,16 @@ function bbRng(seed) {
 }
 /* Simulated Annealing über die Zuordnung Knoten → Fünferreihe. Züge: einen Knoten in eine andere Reihe
    (mit Tausch), oder alle Knoten eines Bauteils mit 3+ Beinen nebeneinander setzen. */
-function bbAnneal(A, G, rnd, IT, memo, avoid) {
+function bbAnneal(A, G, rnd, IT, memo, avoid, init) {
   /* schon gezeigte Anordnungen (Knopf „Andere Anordnung“) kosten extra */
   const costOf = cols => bbEval(A, cols, G, memo).cost + (avoid && avoid.has(cols.join(',')) ? 5000 : 0);
   const m = A.nets.length, NC = G.NC;
   let cols = new Array(m).fill(0), taken = new Array(NC + 2).fill(-1);
   const put = (n, c) => { const old = cols[n], o = taken[c]; if (old === c) return; cols[n] = c; taken[c] = n; taken[old] = o; if (o >= 0) cols[o] = old; };
-  /* Start: Knoten mit Kabel über ihren Pin, die übrigen zufällig in freie Reihen */
+  /* Start: vorgegebene Spalten, sonst Knoten mit Kabel über ihren Pin, die übrigen zufällig in freie Reihen */
+  if (init) init.forEach((c, i) => { if (c >= 1 && c <= NC && taken[c] < 0) { cols[i] = c; taken[c] = i; } });
   A.nets.forEach((n, i) => {
-    if (!n.src || rnd() < 0.3) return;
+    if (cols[i] || !n.src || rnd() < 0.3) return;
     for (const cd of n.src.cands) {
       const q = bbCandPos(cd, G), c = Math.round((q.x - G.hx(1)) / 22) + 1;
       if (q.near && c >= 1 && c <= NC && taken[c] < 0) { cols[i] = c; taken[c] = i; break; }
@@ -2758,39 +2777,72 @@ function bbWithRails(A) {
   }
   return B;
 }
+/* Zwei Knoten wieder zusammenlegen: Brücke (Teil bi) entfernen */
+function bbMerge(A, bi) {
+  const [n, nn] = A.parts[bi].nets;
+  if (A.nets[nn].src || A.nets[n].dummy) return null;
+  const keep = n > nn ? n - 1 : n;
+  const parts = A.parts.filter((_, i) => i !== bi).map(q => Object.assign({}, q, { nets: q.nets.map(x => x === nn ? keep : x > nn ? x - 1 : x) }));
+  parts.forEach(q => { if (q.kind === 'sprung' && q.dip > bi) q.dip--; });
+  return Object.assign({}, A, { nets: A.nets.filter((_, i) => i !== nn), parts });
+}
 function bbSolve(A, seed, avoid, brett) {
   if (brett === 'schienen') A = bbWithRails(A);
-  let best = null;
   const t0 = Date.now();
   A = bbPreSplit(A);
-  for (const NC of brett === 'schienen' ? [30] : [17, 30]) {
-    let AA = A, rots = A.esp ? [false, true] : [false];
-    for (let round = 0; round < 4; round++) {
-      const m = AA.nets.length;
-      if (m > NC || (round && Date.now() - t0 > 2500)) break;
-      let bestR = null;
-      for (const rot of rots) {
-        const G = bbGeom(AA, NC, AA.nets.filter(n => n.src).length, rot, 0), memo = new Map();
-        for (let r = 0; r < (round ? 2 : 3); r++) {
-          const rnd = bbRng(seed * 7919 + r * 131 + (rot ? 17 : 0) + NC);
-          const bl = bbAnneal(AA, G, rnd, 1500 + 250 * m, memo, avoid && avoid[rot ? 1 : 0]);
-          if (!bestR || bl.cost < bestR.cost) bestR = { cols: bl.cols, cost: bl.cost, NC, rot, A: AA };
-        }
+  /* eine Runde Annealing für eine Knotenstruktur; liefert die beste Lösung samt Fehlerzahl */
+  const run = (AA, NC, rots, tries, its, init) => {
+    let bestR = null;
+    for (const rot of rots) {
+      const G = bbGeom(AA, NC, AA.nets.filter(n => n.src).length, rot, 0), memo = new Map();
+      for (let r = 0; r < tries; r++) {
+        const rnd = bbRng(seed * 7919 + r * 131 + (rot ? 17 : 0) + NC + its);
+        const bl = bbAnneal(AA, G, rnd, its, memo, avoid && avoid[rot ? 1 : 0], r === 0 && init ? init[rot ? 1 : 0] : null);
+        if (!bestR || bl.cost < bestR.cost) bestR = { cols: bl.cols, cost: bl.cost, NC, rot, A: AA };
       }
-      const ev = bbEval(bestR.A, bestR.cols, bbGeom(bestR.A, NC, 1, bestR.rot, 0));
-      bestR.fail = ev.pack.fail;
-      if (!best || bestR.fail < best.fail || (bestR.fail === best.fail && bestR.cost < best.cost)) best = bestR;
-      if (!ev.pack.fail) return best;
-      rots = [bestR.rot];
-      /* Teil, das nicht passt: den Knoten mit den meisten Beinen aufteilen */
-      const p = ev.pack.failed[0];
+    }
+    const ev = bbEval(bestR.A, bestR.cols, bbGeom(bestR.A, NC, 1, bestR.rot, 0));
+    bestR.fail = ev.pack.fail; bestR.failed = ev.pack.failed;
+    return bestR;
+  };
+  const better = (a, b) => !b || a.fail < b.fail || (a.fail === b.fail && a.cost < b.cost);
+  let best = null;
+  for (const NC of brett === 'schienen' ? [30] : [17, 30]) {
+    if (A.nets.length > NC) continue;
+    const m0 = A.nets.length, rots = A.esp ? [false, true] : [false];
+    let cur = run(A, NC, rots, 3, 1500 + 250 * m0);
+    if (cur.fail) { const r2 = run(A, NC, rots, 2, 2500 + 300 * m0); if (better(r2, cur)) cur = r2; }   // gründlicher, bevor aufgeteilt wird
+    /* Teil passt nicht: mehrere mögliche Aufteilungen ausprobieren und die beste nehmen */
+    for (let round = 0; round < 4 && cur.fail && Date.now() - t0 < 3000; round++) {
+      const AA = cur.A, p = cur.failed[0];
       if (!p) break;
       const legs = n => AA.parts.reduce((s, q) => s + q.nets.filter(x => x === n).length, 0) + (AA.nets[n].src ? 1 : 0);
-      /* zuerst einen Knoten, den sich das Teil mit einem anderen festen Bauteil (OPV, Transistor, Poti, Modul) teilt */
       const fest = n => AA.parts.some(q => q !== p && q.nets.length > 2 && q.nets.includes(n));
-      const n = p.nets.slice().sort((a, b) => (fest(b) - fest(a)) || legs(b) - legs(a))[0];
-      AA = bbSplit(AA, p, n);
+      const cands = p.nets.slice().sort((a, b) => (fest(b) - fest(a)) || legs(b) - legs(a)).slice(0, 3);
+      let bestS = null;
+      for (const n of cands) {
+        const S = bbSplit(AA, p, n);
+        const r = run(S, NC, [cur.rot], 3, 2000 + 300 * S.nets.length);
+        if (better(r, bestS)) bestS = r;
+        if (!r.fail && Date.now() - t0 > 2500) break;
+      }
+      cur = bestS;
     }
+    /* zum Schluss jede Brücke probeweise wieder entfernen */
+    for (let pass = 0; pass < 2 && !cur.fail; pass++) {
+      let merged = false;
+      for (let bi = cur.A.parts.length - 1; bi >= 0 && Date.now() - t0 < 3800; bi--) {
+        if (cur.A.parts[bi].kind !== 'bruecke') continue;
+        const M = bbMerge(cur.A, bi);
+        if (!M) continue;
+        const nn = cur.A.parts[bi].nets[1], init = cur.cols.filter((_, i) => i !== nn);
+        const r = run(M, NC, [cur.rot], 2, 1500 + 250 * M.nets.length, cur.rot ? [null, init] : [init, null]);
+        if (!r.fail) { cur = r; merged = true; break; }
+      }
+      if (!merged) break;
+    }
+    if (better(cur, best)) best = cur;
+    if (!best.fail) break;
   }
   return best;
 }
@@ -3114,7 +3166,8 @@ function bbBuild(A0, sol, opt) {
       }
       case 'bruecke': {
         const n = A.nets[p.nets[0]];
-        s.push(bbDraht([[xs[0], y], [xs[1], y]], n.cls || n.zone));
+        s.push(Math.abs(xs[0] - xs[1]) <= 22 ? bbDraht([[xs[0], y], [xs[1], y]], n.cls || n.zone)
+                                             : bbSprung(Math.min(...xs), y, Math.max(...xs), y, n.cls || n.zone));
         steps.push(`Brücke (kurzes Kabel) von ${H(0)} nach ${H(1)}`);
         body([lo - 5, y - 6, hi + 5, y + 6]);
         break;
@@ -3267,11 +3320,17 @@ function openBreadboard() {
     $('bb-notes').innerHTML = (msg ? `<p class="bb-note bb-msg">${esc(msg)}</p>` : '') + notes.map(t => `<p class="bb-note">${esc(t)}</p>`).join('');
     $('bb-undo').disabled = !hist.length;
   };
+  /* Rechnen kann bei großen Schaltungen ein paar Sekunden dauern: erst den Hinweis zeigen, dann rechnen */
   const show = () => {
-    const sol = bbSolve(A, seed, seen, bbBrett);
-    seen[sol.rot ? 1 : 0].add(sol.cols.join(','));
-    st = { sol, pins: new Map() }; hist.length = 0;
-    render();
+    $('bb-fig').innerHTML = '<p class="bb-hint" style="padding: 40px 0; text-align: center">Berechne Anordnung …</p>';
+    $('bb-steps').innerHTML = ''; cur = null;
+    setTimeout(() => {
+      if (!document.body.contains(ov)) return;
+      const sol = bbSolve(A, seed, seen, bbBrett);
+      seen[sol.rot ? 1 : 0].add(sol.cols.join(','));
+      st = { sol, pins: new Map() }; hist.length = 0;
+      render();
+    }, 30);
   };
   /* Änderungen von Hand: ausprobieren, und wenn danach ein Bauteil nicht mehr passt, zurücknehmen */
   const snap = () => ({ sol: Object.assign({}, st.sol, { cols: st.sol.cols.slice() }), pins: new Map(st.pins) });
@@ -3282,7 +3341,7 @@ function openBreadboard() {
     hist.push(before); render();
   };
   const put = (cols, n, c) => { const old = cols[n], o = cols.indexOf(c); cols[n] = c; if (o >= 0 && o !== n) cols[o] = old; };
-  const undoBB = () => { if (hist.length) { st = hist.pop(); render(); } };
+  const undoBB = () => { if (cur && hist.length) { st = hist.pop(); render(); } };
 
   /* Ziehen: ein Bauteil nach oben/unten wechselt die Zeile, nach links/rechts wandern seine Fünferreihen mit
      (verbundene Bauteile kommen mit). Eine farbige Fünferreihe (untere Hälfte) lässt sich seitlich verschieben. */
@@ -3352,11 +3411,12 @@ function openBreadboard() {
   ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
   $('bb-again').onclick = () => { seed++; show(); };
   $('bb-undo').onclick = undoBB;
-  $('bb-rot').onclick = () => apply(() => { st.sol.rot = !st.sol.rot; });
+  $('bb-rot').onclick = () => st && cur && apply(() => { st.sol.rot = !st.sol.rot; });
   $('bb-brett').value = bbBrett;
   $('bb-brett').onchange = e => { bbBrett = e.target.value; seen[0].clear(); seen[1].clear(); seed = 1; show(); };
-  $('bb-svg').onclick = () => download(docName + '-steckbrett.svg', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + cur.svg], { type: 'image/svg+xml' }));
+  $('bb-svg').onclick = () => cur && download(docName + '-steckbrett.svg', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + cur.svg], { type: 'image/svg+xml' }));
   $('bb-png').onclick = () => {
+    if (!cur) return;
     const sc = 2, img = new Image();
     img.onload = () => {
       const cv = document.createElement('canvas'); cv.width = cur.w * sc; cv.height = cur.h * sc;
@@ -3368,6 +3428,7 @@ function openBreadboard() {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cur.svg);
   };
   $('bb-copy').onclick = async () => {
+    if (!cur) return;
     try { await navigator.clipboard.writeText(cur.site); $('bb-copy').textContent = 'Kopiert ✓'; setTimeout(() => { const b = $('bb-copy'); if (b) b.textContent = 'Für py.nitbw.de kopieren'; }, 1500); }
     catch (_) { info('Kopieren', 'Die Zwischenablage ist hier nicht erreichbar.'); }
   };
