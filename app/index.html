@@ -420,6 +420,7 @@ kbd {
           <li><b>Schriftgröße:</b> Bauteile markieren, dann <b>A−</b> / <b>A+</b>. Ohne Markierung gilt es für alle Bauteile.</li>
           <li><b>Mikrocontroller-Boards</b> (ESP32 PICO-KIT V1, Raspberry Pi Pico 2 W, ESP32-C3 Mini): nur die Pins, in der Anordnung der echten Platine. Mit <kbd>R</kbd> stellst du das Board senkrecht oder waagerecht, die Beschriftung dreht mit. Stimmt bei deinem Board die Seite nicht, hilft <kbd>M</kbd> (Spiegeln).</li>
           <li><b>Schalter / Taster:</b> im Eigenschaften-Dialog (Doppelklick) lässt sich der Zustand „geschlossen“ bzw. „betätigt“ einstellen.</li>
+          <li><b>Motor / Generator:</b> im Eigenschaften-Dialog unter „Art“ umschalten; das Symbol zeigt dann M bzw. G, die Bezeichnung wechselt mit (M1 ↔ G1).</li>
         </ul>
       </section>
       <section>
@@ -456,11 +457,11 @@ kbd {
         <h3>Steckbrett-Ansicht</h3>
         <ul>
           <li><b>Steckbrett</b> in der Menüleiste setzt den Schaltplan auf ein Steckbrett mit 17 Fünferreihen, im Stil der Zeichnungen auf py.nitbw.de. Als Mikrocontroller dient das Board <b>ESP32 (py.nitbw.de)</b> aus der Leiste (das Board aus Kapitel 1).</li>
-          <li>Möglich sind Widerstand, Potentiometer, LDR, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
+          <li>Möglich sind Widerstand, Potentiometer, LDR, NTC, PTC, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
           <li><b>Anschluss</b> mit einem Pinnamen als Beschriftung (z. B. IO25, GPIO 25, Pin 25, 3V3, 5V, GND) wird auf dem Steckbrett mit diesem Pin des ESP32 verbunden. Das Board muss dann nicht im Schaltplan stehen, es wird ergänzt.</li>
           <li>Das <b>Neopixel (WS2812)</b> aus „Sonstiges“ erscheint als kleine Platine mit Stiftleiste 5V · DIN · GND · DOUT.</li>
           <li>Das <b>OLED-Display (SSD1306)</b> aus „Sonstiges“ steckt mit seiner Stiftleiste GND · VCC · SCL · SDA auf dem Brett; die Stiftleiste steckt in Zeile f, das Modul liegt über der oberen Hälfte und verdeckt links und rechts je zwei Fünferreihen. Mit „128×32“ im Wert wird die kleine Ausführung gezeichnet, mit „gelb/blau“ die zweifarbige.</li>
-          <li>Die <b>Solarzelle</b> aus „Versorgung“ liegt rechts neben dem Brett; ein rotes (+) und ein schwarzes Kabel (−) führen zu ihren Fünferreihen.</li>
+          <li>Die <b>Solarzelle</b> aus „Versorgung“ sowie <b>Motor/Generator</b>, <b>Amperemeter</b> und <b>Voltmeter</b> aus „Messgeräte &amp; Motoren“ liegen rechts neben dem Brett; ein rotes (+) und ein schwarzes Kabel (−, COM) führen zu ihren Fünferreihen. <b>NTC</b> und <b>PTC</b> stecken wie der LDR als kleine Scheibe auf dem Brett.</li>
           <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
           <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene. Eine zweite Versorgung (z. B. 3,3 V neben 9 V) kommt an die obere Plusschiene; ihre Bauteile stecken dann in der oberen Hälfte, und die beiden Minusschienen sind links außen verbunden.</li>
           <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
@@ -564,8 +565,9 @@ const CS = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] };
 const LS_KEY = 'schaltplan_eigene_bauteile_v1';
 
 const CAT_SUP = 'Versorgung', CAT_PAS = 'Passive Bauteile', CAT_SEM = 'Halbleiter',
-      CAT_SW = 'Schalter & Taster', CAT_MCU = 'Mikrocontroller', CAT_MISC = 'Sonstiges', CAT_OWN = 'Eigene Bauteile';
-const BUILTIN_CATS = [CAT_SUP, CAT_PAS, CAT_SEM, CAT_SW, CAT_MISC, CAT_MCU];
+      CAT_SW = 'Schalter & Taster', CAT_MCU = 'Mikrocontroller', CAT_MISC = 'Sonstiges', CAT_OWN = 'Eigene Bauteile',
+      CAT_MESS = 'Messgeräte & Motoren';
+const BUILTIN_CATS = [CAT_SUP, CAT_PAS, CAT_SEM, CAT_SW, CAT_MESS, CAT_MISC, CAT_MCU];
 
 /* ══════════════════════════════════════════════════════════════
    Bauteil-Definitionen (Primitive in px, Anschlüsse auf 20er-Raster)
@@ -653,6 +655,27 @@ def({ id: 'elko', name: 'Elektrolytkondensator', cat: CAT_PAS, prefix: 'C', valu
     prims: [L(-40, 0, -30, 0), L(30, 0, 40, 0), PL(pts)],
     pins: [pin(-40, 0, '1', 'W'), pin(40, 0, '2', 'E')] });
 })();
+
+/* Heißleiter (NTC) und Kaltleiter (PTC): Widerstand mit schrägem Strich (Knick unten) und −ϑ bzw. +ϑ */
+const thermistor = (id, name, sign, value, hint, suggest) => def({ id, name, cat: CAT_PAS, prefix: 'R', value, hint, suggest,
+  prims: [L(-40, 0, -30, 0), L(30, 0, 40, 0), R(-30, -10, 60, 20), PL([[-30, 18], [-20, 18], [20, -18]]),
+    T(23, -12, sign + 'ϑ', { size: 12, anchor: 'start' })],
+  pins: [pin(-40, 0, '1', 'W'), pin(40, 0, '2', 'E')] });
+thermistor('ntc', 'NTC (Heißleiter)', '−', '10 kΩ', 'Widerstand sinkt mit der Temperatur', ['4,7 kΩ', '10 kΩ', '47 kΩ', '100 kΩ']);
+thermistor('ptc', 'PTC (Kaltleiter)', '+', 'KTY81', 'Widerstand steigt mit der Temperatur', ['KTY81', 'Pt100', 'Pt1000', '1 kΩ']);
+
+/* Messgeräte & Motoren (auf dem Steckbrett neben dem Brett) */
+const kreis = t => [C(0, 0, 20), L(-40, 0, -20, 0), L(20, 0, 40, 0), T(0, 7, t, { size: 19 })];
+def({ id: 'motor', name: 'Motor / Generator', cat: CAT_MESS, prefix: 'M', altPrefix: 'G', value: '', hint: 'als Motor oder Generator',
+  suggest: ['3 V', '5 V', '6 V', '12 V', 'Fahrraddynamo'],
+  altSelect: ['Motor', 'Generator'], prims: kreis('M'), altPrims: kreis('G'),
+  pins: [pin(-40, 0, '1', 'W'), pin(40, 0, '2', 'E')] });
+def({ id: 'amperemeter', name: 'Amperemeter', cat: CAT_MESS, prefix: 'P', value: '', hint: 'Strommessung, in Reihe (+ links)',
+  suggest: ['mA', 'A', 'µA'], prims: kreis('A').concat([T(-30, -8, '+', { size: 12 })]),
+  pins: [pin(-40, 0, '+', 'W'), pin(40, 0, '−', 'E')] });
+def({ id: 'voltmeter', name: 'Voltmeter', cat: CAT_MESS, prefix: 'P', value: '', hint: 'Spannungsmessung, parallel (+ links)',
+  suggest: ['V', 'mV'], prims: kreis('V').concat([T(-30, -8, '+', { size: 12 })]),
+  pins: [pin(-40, 0, '+', 'W'), pin(40, 0, '−', 'E')] });
 
 /* Halbleiter */
 const diodeBody = [L(-40, 0, -10, 0), L(10, 0, 40, 0), PG([[-10, -14], [-10, 14], [10, 0]]), L(10, -14, 10, 14, { lw: 2.5 })];
@@ -1421,7 +1444,12 @@ async function openProps(c) {
   iVal.setAttribute('list', 'pf-list'); f.appendChild(dl);
   let iLen = null, iOn = null;
   if (d.gen && d.resizable) { iLen = mk('Länge (Rasterfelder à 20 px)', 'number'); iLen.min = 1; iLen.max = 40; iLen.value = c.len || d.defLen; }
-  if (d.altPrims) {
+  if (d.altSelect) {   // Auswahl statt Kästchen, z. B. Motor / Generator
+    const l = document.createElement('label'); l.append(d.altSelectLabel || 'Art');
+    iOn = document.createElement('select');
+    d.altSelect.forEach((t, k) => { const o = document.createElement('option'); o.value = k; o.textContent = t; iOn.appendChild(o); });
+    iOn.value = c.on ? 1 : 0; l.appendChild(iOn); f.appendChild(l);
+  } else if (d.altPrims) {
     const l = document.createElement('label'); l.className = 'chk';
     iOn = document.createElement('input'); iOn.type = 'checkbox'; iOn.checked = !!c.on;
     l.appendChild(iOn); l.append(' ' + (d.altText || 'betätigt')); f.appendChild(l);
@@ -1433,7 +1461,15 @@ async function openProps(c) {
     const n = clamp(Math.round(+iLen.value) || d.defLen, 1, 40);
     if (n !== (c.len || d.defLen)) c.len = n;
   }
-  if (iOn) c.on = iOn.checked ? 1 : 0;
+  if (iOn) {
+    const on = d.altSelect ? +iOn.value : iOn.checked ? 1 : 0;
+    /* Kennbuchstabe wechselt mit (M1 ↔ G1), solange die Bezeichnung noch die automatische ist */
+    if (d.altPrefix && !!on !== !!c.on) {
+      const [from, to] = on ? [d.prefix, d.altPrefix] : [d.altPrefix, d.prefix], m = new RegExp('^' + from + '(\\d+)$').exec(c.label);
+      if (m) c.label = to + m[1];
+    }
+    c.on = on;
+  }
   commit(); render();
 }
 
@@ -2289,14 +2325,15 @@ const BB_RING = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'gruen', 'blau', '
 const BB_KABEL = { gnd: 'schwarzes', vcc: 'rotes', a: 'blaues', b: 'grünes', c: 'oranges', d: 'lila' };
 const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: 'kerko', elko: 'elko', led: 'led',
   phototransistor: 'foto', npn: 'to92', pnp: 'to92', nmos: 'to92', pmos: 'to92', poti: 'poti', button: 'taster', switch: 'schalter',
-  opv: 'dip', opv2: 'dip', neopixel: 'modul', oled: 'modul', ldr: 'ldr', solar: 'solar' };
+  opv: 'dip', opv2: 'dip', neopixel: 'modul', oled: 'modul', ldr: 'ldr', ntc: 'ldr', ptc: 'ldr',
+  solar: 'aussen', motor: 'aussen', amperemeter: 'aussen', voltmeter: 'aussen' };
 /* Zeilen, in denen ein Bauteil am liebsten steckt (in dieser Reihenfolge probiert). Hohe Bauteile (seitlich
    gezeichnet) verdecken die zwei Zeilen darüber; Zeile e (d = 5) bleibt frei für Brücken über den Mittelsteg. */
 const BB_PREF = { axial: [2, 1, 3, 4, 0, 7, 8, 6, 9], schalter: [2, 1, 3, 4, 0, 7, 8, 6, 9], to92: [3, 2, 1, 4, 0, 7, 8, 6, 9],
   poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
   elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9], ldr: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
 const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2, to92: 2, ldr: 2 };
-const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, ldr: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5, solar: 6 };
+const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, ldr: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5, aussen: 6 };
 /* OPV im DIP-8-Gehäuse: Pin → Anschluss im Schaltplan. Einfach-OPV (TL081, LM741 …) oder Doppel-OPV (LM358 …, Teil A) */
 const BB_DIP_SINGLE = { 2: 'IN−', 3: 'IN+', 4: 'V−', 6: 'OUT', 7: 'V+' };
 const BB_DIP_DUAL = { 1: 'OUT', 2: 'IN−', 3: 'IN+', 4: 'V−', 8: 'V+' };
@@ -2441,7 +2478,7 @@ function bbAnalyse() {
       case 'elko': legs = [idx('+'), idx('−')]; break;
       case 'led': legs = [idx('K'), idx('A')]; break;
       case 'foto': legs = [idx('C'), idx('E')]; letters = 'CE'; break;
-      case 'solar': legs = [idx('+'), idx('−')]; break;
+      case 'aussen': legs = c.type === 'motor' ? [0, 1] : [idx('+'), idx('−')]; break;
       case 'poti': legs = [idx('A'), idx('W'), idx('B')]; letters = 'AWB'; break;
       case 'to92':
         pinout = bbPinout(c.type, c.value); letters = pinout.order; legs = [...letters].map(idx);
@@ -2638,8 +2675,8 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
 function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
   /* pins: von Hand gesetzte Zeilen (Bauteil → d); diese Bauteile kommen zuerst und nur in ihre Zeile */
   let parts = pins && pins.size ? base.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : base;
-  /* Kabel der Solarzelle zuletzt, in die Löcher, die übrig bleiben (auch nach später eingefügten Brücken) */
-  if (parts.some(q => q.kind === 'solar')) parts = parts.filter(q => q.kind !== 'solar').concat(parts.filter(q => q.kind === 'solar'));
+  /* Kabel der Teile neben dem Brett zuletzt, in die Löcher, die übrig bleiben (auch nach später eingefügten Brücken) */
+  if (parts.some(q => q.kind === 'aussen')) parts = parts.filter(q => q.kind !== 'aussen').concat(parts.filter(q => q.kind === 'aussen'));
   const occ = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));
   const far = new Array(NC + 2).fill(-1);   // Knoten, dem die obere Fünferreihe (a–e) gehört
   for (const c of wireCols) occ[0][c] = 2;   // 2 = Kabelende (vom ESP32 bzw. zur Schiene)
@@ -2742,8 +2779,8 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
       if (oled) for (let c = lo - 2; c <= hi + 2; c++) if (inB(c) && far[c] === -1) far[c] = -3;   // obere Reihen liegen unter dem Modul
       out.push({ p, cs, d: d0 }); continue;
     }
-    if (p.kind === 'solar') {
-      /* Solarzelle liegt neben dem Brett; nur ihre zwei Kabel stecken in einem freien Loch der jeweiligen Fünferreihe */
+    if (p.kind === 'aussen') {
+      /* Solarzelle, Motor, Messgerät liegen neben dem Brett; nur ihre zwei Kabel stecken in einem freien Loch der jeweiligen Fünferreihe */
       const ds = [];
       cs.forEach((c, j) => {
         const n = p.nets[j], rows = (far[c] === n ? [5, 6, 7, 8] : []).concat(topOnly(n) ? [] : [4, 3, 2, 1, 0]);
@@ -2819,7 +2856,7 @@ function bbEval(A, cols, G, memo, pins) {
   for (const p of A.parts) {
     const cs = p.nets.map(n => cols[n]);
     if (p.kind === 'sprung') { cost += 40 + 12 * Math.abs(cs[0] - (cols[A.parts[p.dip].nets[0]] + p.pos)); continue; }
-    if (p.kind === 'solar') { cost += 2 * cs.reduce((t, c) => t + G.NC - c, 0); continue; }   // Kabel kurz: Reihen nahe am rechten Rand
+    if (p.kind === 'aussen') { cost += 2 * cs.reduce((t, c) => t + G.NC - c, 0); continue; }   // Kabel kurz: Reihen nahe am rechten Rand
     if (cs.length === 2) { if (BB_SPAN[p.kind]) cost += BB_SPAN[p.kind](Math.abs(cs[0] - cs[1])); }
     else {
       let fw = 0, bw = 0;
@@ -3151,10 +3188,18 @@ function bbTransistor(xs, y, letters, to220, label) {
   return o;
 }
 /* LDR von oben: Keramikscheibe (Ø 5 mm) mit der mäanderförmigen CdS-Bahn, steht über der Zeile darüber */
-function bbLdr(x1, x2, y) {
+/* NTC (dunkelgrüner Tropfen) und PTC (ockerfarbene Scheibe) wie der LDR, nur kleiner und mit Aufdruck */
+function bbLdr(x1, x2, y, type) {
   const m = (x1 + x2) / 2, yc = y - 24, r = 19, at = x => m + (x - m) / 22 * 8;
   let o = [x1, x2].map(x => `<polyline class="sb-bein" fill="none" points="${bf(at(x))},${bf(yc + 12)} ${bf(at(x))},${bf(y - 8)} ${bf(x)},${bf(y - 2)} ${bf(x)},${bf(y)}"/>`).join('');
   o += bbEnde(x1, y) + bbEnde(x2, y);
+  if (type === 'ntc' || type === 'ptc') {
+    const ntc = type === 'ntc';
+    o += ntc ? `<path d="M${bf(m - 13)},${bf(yc - 2)} A13,13 0 0 1 ${bf(m + 13)},${bf(yc - 2)} Q${bf(m + 13)},${bf(yc + 12)} ${bf(m)},${bf(yc + 15)} Q${bf(m - 13)},${bf(yc + 12)} ${bf(m - 13)},${bf(yc - 2)} Z" fill="#14532d" stroke="#052e16" stroke-width="1.2"/>`
+             : `<circle cx="${bf(m)}" cy="${bf(yc)}" r="14" fill="#d97706" stroke="#92400e" stroke-width="1.2"/>`;
+    o += `<text class="t-white t-b t-mid" style="font-size: 8px" x="${bf(m)}" y="${bf(yc + 3)}">${ntc ? 'NTC' : 'PTC'}</text>`;
+    return o;
+  }
   o += `<circle cx="${bf(m)}" cy="${bf(yc)}" r="${r}" fill="#f5ecd7" stroke="#a8916b" stroke-width="1.2"/>`;
   o += [-1, 1].map(k => `<path d="M${bf(m + k * 13)},${bf(yc - 11)} V${bf(yc + 11)}" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>`).join('');
   const pts = [];
@@ -3173,6 +3218,47 @@ function bbSolarzelle(px, py, w, h, label) {
   for (let i = 0; i < nx; i++) o += `<line x1="${bf(px + 6 + cw * (i + 0.5))}" y1="${bf(py + 6)}" x2="${bf(px + 6 + cw * (i + 0.5))}" y2="${bf(py + h - 6)}" stroke="#93c5fd" stroke-width="0.6" opacity="0.7"/>`;
   o += `<text class="t-b" style="font-size: 12px; fill: #dc2626" x="${bf(px + 12)}" y="${bf(py + 26)}">+</text>`;
   o += `<text class="t-b" style="font-size: 12px; fill: #f8fafc" x="${bf(px + 12)}" y="${bf(py + h - 15)}">−</text>`;
+  if (label) o += bbText(px + w / 2, py + h + 14, label, 'sb-teil t-mid');
+  return o;
+}
+/* Teile neben dem Brett: Größe, Anschlusspunkte (rot, schwarz) relativ zur linken oberen Ecke, Namen der Anschlüsse */
+const BB_AUSSEN = {
+  solar: { w: 120, h: 84, tp: [4, 20], tm: [4, 64], namen: ['+', '−'] },
+  motor: { w: 116, h: 64, tp: [5, 18], tm: [5, 46], namen: ['Anschluss 1', 'Anschluss 2'] },
+  amperemeter: { w: 84, h: 108, tp: [16, 70], tm: [16, 92], namen: ['Buchse A bzw. mA, +', 'COM, −'] },
+  voltmeter: { w: 84, h: 108, tp: [16, 70], tm: [16, 92], namen: ['Buchse V, +', 'COM, −'] }
+};
+/* Gleichstrommotor von der Seite: Blechgehäuse, Lötfahnen links, Welle rechts; als Generator mit Kurbel */
+function bbMotor(px, py, w, h, gen, label) {
+  const x0 = px + 14, x1 = px + w - 22, ym = py + h / 2;
+  let o = [18, 46].map(t => `<rect x="${bf(px + 2)}" y="${bf(py + t - 4)}" width="${bf(x0 - px)}" height="8" rx="1.5" fill="#d97706" stroke="#92400e"/>`).join('');
+  o += `<rect x="${bf(x0)}" y="${bf(py + 6)}" width="${bf(x1 - x0)}" height="${bf(h - 12)}" rx="8" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>`;
+  o += `<rect x="${bf(x0)}" y="${bf(py + 6)}" width="14" height="${bf(h - 12)}" rx="4" fill="#1f2937"/>`;
+  o += `<rect x="${bf(x0 + 26)}" y="${bf(py + 6)}" width="${bf(x1 - x0 - 36)}" height="${bf((h - 12) / 3)}" fill="#ffffff" opacity="0.35"/>`;
+  o += `<circle cx="${bf((x0 + 14 + x1) / 2)}" cy="${bf(ym)}" r="13" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>`;
+  o += `<text class="t-b t-mid" style="font-size: 15px" x="${bf((x0 + 14 + x1) / 2)}" y="${bf(ym + 5.5)}">${gen ? 'G' : 'M'}</text>`;
+  o += `<rect x="${bf(x1)}" y="${bf(ym - 7)}" width="6" height="14" rx="1" fill="#94a3b8" stroke="#475569"/>`;
+  o += `<rect x="${bf(x1 + 6)}" y="${bf(ym - 2)}" width="14" height="4" fill="#64748b"/>`;
+  if (gen) o += `<line x1="${bf(x1 + 18)}" y1="${bf(ym)}" x2="${bf(x1 + 18)}" y2="${bf(ym - 22)}" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>` +
+                `<rect x="${bf(x1 + 13)}" y="${bf(ym - 34)}" width="10" height="14" rx="4" fill="#dc2626" stroke="#7f1d1d"/>`;
+  if (label) o += bbText(px + w / 2, py + h + 14, label, 'sb-teil t-mid');
+  return o;
+}
+/* Multimeter als Amperemeter bzw. Voltmeter: Anzeige mit Einheit, Drehschalter, rote Buchse und COM links unten */
+function bbMessgeraet(px, py, w, h, unit, label, tp, tm) {
+  let o = `<rect x="${bf(px)}" y="${bf(py)}" width="${w}" height="${h}" rx="9" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>`;
+  o += `<rect x="${bf(px + 6)}" y="${bf(py + 6)}" width="${w - 12}" height="${h - 12}" rx="6" fill="#1f2937"/>`;
+  o += `<rect x="${bf(px + 12)}" y="${bf(py + 12)}" width="${w - 24}" height="30" rx="3" fill="#c7d2b8" stroke="#64748b"/>`;
+  o += `<text class="t-b" style="font-size: 15px; fill: #1f2937; text-anchor: end" x="${bf(px + w - 30)}" y="${bf(py + 33)}">- - -</text>`;
+  o += `<text class="t-b" style="font-size: 13px; fill: #1f2937; text-anchor: end" x="${bf(px + w - 15)}" y="${bf(py + 33)}">${unit}</text>`;
+  const kx = px + w / 2 + 14, ky = py + 58;
+  o += `<circle cx="${bf(kx)}" cy="${bf(ky)}" r="13" fill="#374151" stroke="#9ca3af" stroke-width="1.5"/>`;
+  o += `<line x1="${bf(kx)}" y1="${bf(ky)}" x2="${bf(kx + (unit === 'V' ? -9 : 9))}" y2="${bf(ky - 9)}" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>`;
+  o += `<text class="t-b t-mid" style="font-size: 9px; fill: #fbbf24" x="${bf(kx + (unit === 'V' ? -18 : 18))}" y="${bf(ky - 7)}">${unit}</text>`;
+  o += `<circle cx="${bf(tp[0])}" cy="${bf(tp[1])}" r="6" fill="#dc2626" stroke="#fecaca" stroke-width="1.5"/>`;
+  o += `<circle cx="${bf(tm[0])}" cy="${bf(tm[1])}" r="6" fill="#111827" stroke="#9ca3af" stroke-width="1.5"/>`;
+  o += `<text class="t-white t-b" style="font-size: 9px" x="${bf(tp[0] + 10)}" y="${bf(tp[1] + 3)}">${unit === 'V' ? 'V' : 'A'}</text>`;
+  o += `<text class="t-white t-b" style="font-size: 9px" x="${bf(tm[0] + 10)}" y="${bf(tm[1] + 3)}">COM</text>`;
   if (label) o += bbText(px + w / 2, py + h + 14, label, 'sb-teil t-mid');
   return o;
 }
@@ -3365,9 +3451,34 @@ function bbBuild(A0, sol, opt) {
   /* Bauteile. Beschriftungen kommen danach: jede hat mehrere mögliche Plätze, genommen wird der erste,
      der keine andere Beschriftung und keinen fremden Bauteilkörper überdeckt. */
   const bodies = [], labels = [], fixed = [];
-  /* Solarzellen rechts neben dem Brett, außerhalb der Kabel, die rechts am Brett vorbei laufen */
-  let solarY = 0;
-  const solarX = Math.max(G.bx + 412 + 22 * (G.NC - 17), A.esp ? G.ex + 422 : 0, ...ev.route.polys.flat().map(q => q[0])) + 44;
+  /* Solarzellen, Motoren und Messgeräte rechts neben dem Brett, außerhalb der Kabel, die rechts am Brett vorbei laufen.
+     Jedes Teil möglichst auf Höhe seiner Löcher, sortiert von oben nach unten, ohne Überlappung; der Stapel bleibt
+     neben dem Brett (nicht neben dem ESP32), sonst beginnt rechts daneben eine weitere Spalte. */
+  const ausX0 = Math.max(G.bx + 412 + 22 * (G.NC - 17), A.esp ? G.ex + 422 : 0, ...ev.route.polys.flat().map(q => q[0])) + 44;
+  const ausLage = new Map();
+  {
+    const GAP = 40, top = G.by, bot = G.bottom + 30;   // GAP enthält die Beschriftung unter dem Teil
+    const items = pk.out.map((o, own) => ({ o, own })).filter(q => q.o.p.kind === 'aussen').map(({ o, own }) => {
+      const g = BB_AUSSEN[o.p.c.type];
+      return { own, g, want: (yd(o.ds[0]) + yd(o.ds[1])) / 2 - g.h / 2 };
+    }).sort((a, b) => a.want - b.want);
+    const spalten = [[]];
+    let hs = 0;
+    for (const it of items) {
+      const sp = spalten[spalten.length - 1];
+      if (sp.length && hs + it.g.h > bot - top) { spalten.push([it]); hs = it.g.h + GAP; } else { sp.push(it); hs += it.g.h + GAP; }
+    }
+    let x = ausX0;
+    for (const sp of spalten) {
+      if (!sp.length) continue;
+      let y = -1e9;
+      for (const it of sp) { it.y = Math.max(it.want, y, top); y = it.y + it.g.h + GAP; }
+      const over = Math.min(y - GAP - bot, sp[0].y - top);
+      if (over > 0) sp.forEach(it => { it.y -= over; });
+      sp.forEach(it => ausLage.set(it.own, [x, it.y]));
+      x += Math.max(...sp.map(it => it.g.w)) + 48;
+    }
+  }
   pk.out.forEach(({ p, cs, d }, own) => {
     const y = yd(d), xs = cs.map(hx), c = p.c || {}, v = c.value || '', H = i => bbHole(d, cs[i]);
     const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
@@ -3415,19 +3526,24 @@ function bbBuild(A0, sol, opt) {
                      : [[m + 25, y - 21, 'start'], [m - 25, y - 21, 'end'], [m, y - 48, 'mid']]);
         break;
       }
-      case 'ldr':
-        s.push(bbLdr(xs[0], xs[1], y)); steps.push(`LDR ${v}: ${H(0)} – ${H(1)} (beliebig herum)`);
-        body([m - 20, y - 44, m + 20, y]); lab(v || 'LDR', [[m + 23, y - 21, 'start'], [m - 23, y - 21, 'end'], [m, y - 48, 'mid']]);
+      case 'ldr': {
+        const nm = { ntc: 'NTC', ptc: 'PTC' }[c.type] || 'LDR';
+        s.push(bbLdr(xs[0], xs[1], y, c.type)); steps.push(`${nm} ${v}: ${H(0)} – ${H(1)} (beliebig herum)`);
+        body([m - 20, y - 44, m + 20, y]); lab(v || nm, [[m + 23, y - 21, 'start'], [m - 23, y - 21, 'end'], [m, y - 48, 'mid']]);
         break;
-      case 'solar': {
-        /* auf Höhe der beiden Löcher, damit die Kabel fast waagerecht liegen; weitere Zellen darunter */
-        const ds = pk.out[own].ds, w = 120, h = 84, px = solarX, hp = [xs[0], yd(ds[0])], hm = [xs[1], yd(ds[1])];
-        const py = Math.max((hp[1] + hm[1]) / 2 - h / 2, G.by, solarY), tp = [px + 4, py + 20], tm = [px + 4, py + h - 20];
-        solarY = py + h + 34;
-        s.push(bbSolarzelle(px, py, w, h, 'Solarzelle' + (v ? ' ' + v : '')));
+      }
+      case 'aussen': {
+        /* Lage siehe ausLage oben */
+        const g = BB_AUSSEN[c.type], w = g.w, h = g.h, ds = pk.out[own].ds, [px, py] = ausLage.get(own), hp = [xs[0], yd(ds[0])], hm = [xs[1], yd(ds[1])];
+        const tp = [px + g.tp[0], py + g.tp[1]], tm = [px + g.tm[0], py + g.tm[1]];
+        const gen = c.type === 'motor' && !!c.on, name = c.type === 'motor' ? (gen ? 'Generator' : 'Motor') : p.d.name;
+        const titel = name + (v ? ' ' + v : '');
+        s.push(c.type === 'solar' ? bbSolarzelle(px, py, w, h, titel) : c.type === 'motor' ? bbMotor(px, py, w, h, gen, titel)
+          : bbMessgeraet(px, py, w, h, c.type === 'voltmeter' ? 'V' : 'A', titel, tp, tm));
         s.push(bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5));
         ext(px + w + 8, py + h + 22);
-        steps.push(`Solarzelle ${v}: liegt rechts neben dem Brett; rotes Kabel (+) nach ${bbHole(ds[0], cs[0])}, schwarzes Kabel (−) nach ${bbHole(ds[1], cs[1])}`);
+        const [a1, a2] = g.namen, wie = c.type === 'amperemeter' ? ', in Reihe geschaltet' : c.type === 'voltmeter' ? ', parallel geschaltet' : '';
+        steps.push(`${titel}: liegt rechts neben dem Brett${wie}; rotes Kabel (${a1}) nach ${bbHole(ds[0], cs[0])}, schwarzes Kabel (${a2}) nach ${bbHole(ds[1], cs[1])}`);
         body([px, py, px + w, py + h]);
         break;
       }
@@ -3670,7 +3786,7 @@ function openBreadboard() {
       if (!dc || c2 < 1 || c2 > G.NC) return render();
       return apply(() => put(st.sol.cols, dr.n, c2));
     }
-    const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung', 'solar'].includes(p.kind);
+    const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung', 'aussen'].includes(p.kind);
     const yy = G.yd(d) + (q.y - dr.y0);
     let nd = d;
     if (!fest) for (let k = 0; k <= 9; k++) if (Math.abs(G.yd(k) - yy) < Math.abs(G.yd(nd) - yy)) nd = k;
