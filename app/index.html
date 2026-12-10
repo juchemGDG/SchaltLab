@@ -455,9 +455,11 @@ kbd {
         <h3>Steckbrett-Ansicht</h3>
         <ul>
           <li><b>Steckbrett</b> in der Menüleiste setzt den Schaltplan auf ein Steckbrett mit 17 Fünferreihen, im Stil der Zeichnungen auf py.nitbw.de. Als Mikrocontroller dient das Board <b>ESP32 (py.nitbw.de)</b> aus der Leiste (das Board aus Kapitel 1).</li>
-          <li>Möglich sind Widerstand, Potentiometer, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
+          <li>Möglich sind Widerstand, Potentiometer, LDR, Kondensator, Elko, Spule, Diode, LED, Transistoren und MOSFETs, Fototransistor, Taster, Schalter und Operationsverstärker (als DIP-8 über dem Mittelsteg, Kerbe links; Belegung nach Typ: Doppel-OPV wie LM358 mit Teil A, sonst wie TL081/LM741). Eigene Bauteile erscheinen als Modul mit Stiftleiste (Anschlüsse in der Reihenfolge aus dem Bauteil-Editor).</li>
           <li><b>Anschluss</b> mit einem Pinnamen als Beschriftung (z. B. IO25, GPIO 25, Pin 25, 3V3, 5V, GND) wird auf dem Steckbrett mit diesem Pin des ESP32 verbunden. Das Board muss dann nicht im Schaltplan stehen, es wird ergänzt.</li>
           <li>Das <b>Neopixel (WS2812)</b> aus „Sonstiges“ erscheint als kleine Platine mit Stiftleiste 5V · DIN · GND · DOUT.</li>
+          <li>Das <b>OLED-Display (SSD1306)</b> aus „Sonstiges“ steckt mit seiner Stiftleiste GND · VCC · SCL · SDA auf dem Brett; die Stiftleiste steckt in Zeile f, das Modul liegt über der oberen Hälfte und verdeckt links und rechts je zwei Fünferreihen. Mit „128×32“ im Wert wird die kleine Ausführung gezeichnet, mit „gelb/blau“ die zweifarbige.</li>
+          <li>Die <b>Solarzelle</b> aus „Versorgung“ liegt rechts neben dem Brett; ein rotes (+) und ein schwarzes Kabel (−) führen zu ihren Fünferreihen.</li>
           <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
           <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene. Eine zweite Versorgung (z. B. 3,3 V neben 9 V) kommt an die obere Plusschiene; ihre Bauteile stecken dann in der oberen Hälfte, und die beiden Minusschienen sind links außen verbunden.</li>
           <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
@@ -607,6 +609,12 @@ def({ id: 'gndrail', name: 'GND-Schiene', cat: CAT_SUP, prefix: '', value: '', h
 def({ id: 'gnd', name: 'Masse', cat: CAT_SUP, prefix: '', value: '', hint: 'GND-Symbol',
   prims: [L(0, 0, 0, 12), L(-14, 12, 14, 12, { lw: 2.5 }), L(-9, 18, 9, 18), L(-4, 24, 4, 24)],
   pins: [pin(0, 0, 'GND', 'N')] });
+/* Solarzelle: Zellensymbol (lange Platte = Plus) mit einfallendem Licht */
+def({ id: 'solar', name: 'Solarzelle', cat: CAT_SUP, prefix: 'G', value: '5 V', hint: '+ links, − rechts',
+  suggest: ['0,5 V', '2 V', '5 V', '6 V', '5 V 1 W'],
+  prims: [L(-40, 0, -4, 0), L(4, 0, 40, 0), L(-4, -18, -4, 18, { lw: 2 }), L(4, -9, 4, 9, { lw: 4 }), T(-16, 20, '+', { size: 14 })]
+    .concat(arrow(-36, -38, -18, -20, 6), arrow(-20, -42, -6, -24, 6)),
+  pins: [pin(-40, 0, '+', 'W'), pin(40, 0, '−', 'E')] });
 
 /* Passive Bauteile */
 def({ id: 'resistor', name: 'Widerstand', cat: CAT_PAS, prefix: 'R', value: '1 kΩ', hint: 'Rechteck-Symbol',
@@ -617,6 +625,10 @@ def({ id: 'poti', name: 'Potentiometer', cat: CAT_PAS, prefix: 'R', value: '10 k
   suggest: ['1 kΩ', '10 kΩ', '47 kΩ', '100 kΩ', '1 MΩ'],
   prims: [L(-40, 0, -30, 0), L(30, 0, 40, 0), R(-30, -10, 60, 20), L(0, -40, 0, -10), arrowHead(0, -40, 0, -10, 8)],
   pins: [pin(-40, 0, 'A', 'W'), pin(40, 0, 'B', 'E'), pin(0, -40, 'W', 'N')] });
+def({ id: 'ldr', name: 'LDR (Fotowiderstand)', cat: CAT_PAS, prefix: 'R', value: 'GL5528', hint: 'lichtabhängiger Widerstand',
+  suggest: ['GL5516', 'GL5528', 'GL5537', 'GL5539', 'LDR 07'],
+  prims: [L(-40, 0, -30, 0), L(30, 0, 40, 0), R(-30, -10, 60, 20)].concat(arrow(-26, -34, -12, -16, 6), arrow(-8, -34, 6, -16, 6)),
+  pins: [pin(-40, 0, '1', 'W'), pin(40, 0, '2', 'E')] });
 def({ id: 'capacitor', name: 'Kondensator', cat: CAT_PAS, prefix: 'C', value: '100 nF', hint: 'ungepolt',
   suggest: ['10 pF', '100 pF', '1 nF', '10 nF', '100 nF', '1 µF', '10 µF'],
   prims: [L(-40, 0, -5, 0), L(5, 0, 40, 0), L(-5, -16, -5, 16, { lw: 3 }), L(5, -16, 5, 16, { lw: 3 })],
@@ -771,6 +783,14 @@ def({ id: 'neopixel', name: 'Neopixel (WS2812)', cat: CAT_MISC, prefix: 'LED', v
     T(46, 4, 'DOUT', { size: 10, anchor: 'end' })]
     .concat(arrow(12, -16, 22, -26, 5), arrow(18, -10, 28, -20, 5)),
   pins: [pin(-60, -20, '5V', 'W'), pin(-60, 0, 'DIN', 'W'), pin(-60, 20, 'GND', 'W'), pin(60, 0, 'DOUT', 'E')] });
+
+/* OLED-Display mit SSD1306 (I²C-Modul, Stiftleiste GND · VCC · SCL · SDA) */
+def({ id: 'oled', name: 'OLED-Display (SSD1306)', cat: CAT_MISC, prefix: 'U', value: 'SSD1306', hint: 'I²C · GND · VCC · SCL · SDA',
+  suggest: ['SSD1306', 'SSD1306 128×32', 'SSD1306 gelb/blau', 'SH1106'],
+  prims: [R(-60, -60, 120, 100), R(-22, -48, 72, 40, { lw: 1.5 }), T(14, -23, 'OLED', { size: 11 }), T(14, 24, '128×64', { size: 9 })]
+    .concat([['GND', -40], ['VCC', -20], ['SCL', 0], ['SDA', 20]].flatMap(([n, y]) =>
+      [L(-80, y, -60, y), T(-56, y + 4, n, { size: 10, anchor: 'start' })])),
+  pins: [pin(-80, -40, 'GND', 'W'), pin(-80, -20, 'VCC', 'W'), pin(-80, 0, 'SCL', 'W'), pin(-80, 20, 'SDA', 'W')] });
 
 /* Sonstiges */
 def({ id: 'terminal', name: 'Anschluss', cat: CAT_MISC, prefix: '', value: 'Ue', hint: 'Beschriftung; IO25, 3V3, GND … = Pin am ESP32',
@@ -2182,14 +2202,14 @@ const BB_RING = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'gruen', 'blau', '
 const BB_KABEL = { gnd: 'schwarzes', vcc: 'rotes', a: 'blaues', b: 'grünes', c: 'oranges', d: 'lila' };
 const BB_KIND = { resistor: 'axial', diode: 'axial', coil: 'axial', capacitor: 'kerko', elko: 'elko', led: 'led',
   phototransistor: 'foto', npn: 'to92', pnp: 'to92', nmos: 'to92', pmos: 'to92', poti: 'poti', button: 'taster', switch: 'schalter',
-  opv: 'dip', opv2: 'dip', neopixel: 'modul' };
+  opv: 'dip', opv2: 'dip', neopixel: 'modul', oled: 'modul', ldr: 'ldr', solar: 'solar' };
 /* Zeilen, in denen ein Bauteil am liebsten steckt (in dieser Reihenfolge probiert). Hohe Bauteile (seitlich
    gezeichnet) verdecken die zwei Zeilen darüber; Zeile e (d = 5) bleibt frei für Brücken über den Mittelsteg. */
 const BB_PREF = { axial: [2, 1, 3, 4, 0, 7, 8, 6, 9], schalter: [2, 1, 3, 4, 0, 7, 8, 6, 9], to92: [3, 2, 1, 4, 0, 7, 8, 6, 9],
   poti: [4, 3, 2, 1, 0, 9, 8, 7, 6], bruecke: [1, 3, 2, 4, 0], led: [4, 3, 2, 1, 0, 9, 8, 7, 6], foto: [4, 3, 2, 1, 0, 9, 8, 7, 6],
-  elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
-const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2, to92: 2 };
-const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5 };
+  elko: [4, 3, 2, 1, 0, 9, 8, 7, 6], kerko: [3, 2, 1, 4, 0, 7, 8, 6, 9], ldr: [3, 2, 1, 4, 0, 7, 8, 6, 9] };
+const BB_TALL = { led: 2, foto: 2, elko: 2, poti: 2, to92: 2, ldr: 2 };
+const BB_ORDER = { dip: 0, taster: 0, modul: 1, to92: 2, poti: 2, led: 3, foto: 3, elko: 3, kerko: 3, ldr: 3, axial: 4, schalter: 4, bruecke: 5, sprung: 5, solar: 6 };
 /* OPV im DIP-8-Gehäuse: Pin → Anschluss im Schaltplan. Einfach-OPV (TL081, LM741 …) oder Doppel-OPV (LM358 …, Teil A) */
 const BB_DIP_SINGLE = { 2: 'IN−', 3: 'IN+', 4: 'V−', 6: 'OUT', 7: 'V+' };
 const BB_DIP_DUAL = { 1: 'OUT', 2: 'IN−', 3: 'IN+', 4: 'V−', 8: 'V+' };
@@ -2200,6 +2220,7 @@ const BB_SPAN = {
   bruecke: s => 120 + (s <= 4 ? 0 : 15 * (s - 4)),
   led: s => 600 * (s - 1), foto: s => 600 * (s - 1),
   elko: s => s <= 2 ? 10 * (s - 1) : 300 * (s - 2), kerko: s => s <= 2 ? 10 * (s - 1) : 300 * (s - 2),
+  ldr: s => s <= 2 ? 10 * (s - 1) : 300 * (s - 2),
   schalter: s => 200 * (s - 1), taster: s => 3000 * Math.abs(s - 2)
 };
 /* Anschlussbelegung von links nach rechts, flache Seite (TO-92) bzw. Beschriftung (TO-220) zum Betrachter */
@@ -2333,6 +2354,7 @@ function bbAnalyse() {
       case 'elko': legs = [idx('+'), idx('−')]; break;
       case 'led': legs = [idx('K'), idx('A')]; break;
       case 'foto': legs = [idx('C'), idx('E')]; letters = 'CE'; break;
+      case 'solar': legs = [idx('+'), idx('−')]; break;
       case 'poti': legs = [idx('A'), idx('W'), idx('B')]; letters = 'AWB'; break;
       case 'to92':
         pinout = bbPinout(c.type, c.value); letters = pinout.order; legs = [...letters].map(idx);
@@ -2528,7 +2550,9 @@ function bbPack(A, cols, NC, wireCols, wireCols2, pins) {
 }
 function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
   /* pins: von Hand gesetzte Zeilen (Bauteil → d); diese Bauteile kommen zuerst und nur in ihre Zeile */
-  const parts = pins && pins.size ? base.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : base;
+  let parts = pins && pins.size ? base.slice().sort((a, b) => (pins.has(b) ? 1 : 0) - (pins.has(a) ? 1 : 0)) : base;
+  /* Kabel der Solarzelle zuletzt, in die Löcher, die übrig bleiben (auch nach später eingefügten Brücken) */
+  if (parts.some(q => q.kind === 'solar')) parts = parts.filter(q => q.kind !== 'solar').concat(parts.filter(q => q.kind === 'solar'));
   const occ = Array.from({ length: 10 }, () => new Array(NC + 2).fill(0));
   const far = new Array(NC + 2).fill(-1);   // Knoten, dem die obere Fünferreihe (a–e) gehört
   for (const c of wireCols) occ[0][c] = 2;   // 2 = Kabelende (vom ESP32 bzw. zur Schiene)
@@ -2619,11 +2643,28 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
       out.push({ p, cs, d: 4 }); continue;
     }
     if (p.kind === 'modul') {
+      /* Stiftleiste in Zeile h, die Platine verdeckt die Zeilen bis d und seitlich eine Fünferreihe. Das OLED-Modul
+         ist größer: Stiftleiste in Zeile f, die Platine liegt über der oberen Hälfte (bis Zeile b) und verdeckt
+         seitlich zwei Fünferreihen; unter den Pins bleiben g–j frei. */
+      const oled = p.c && p.c.type === 'oled', d0 = oled ? 4 : 2, d1 = oled ? 8 : 6;
+      const mg = d => oled ? 2 : d > 2 ? 1 : 0;
       let ok = true;
-      for (let d = 2; d <= 6; d++) if (!free(d, lo, hi) || (d > 2 && !freeSoft(d, lo - 1, lo - 1)) || (d > 2 && !freeSoft(d, hi + 1, hi + 1))) ok = false;
+      for (let d = d0; d <= d1; d++) if (!free(d, lo, hi) || !freeSoft(d, lo - mg(d), lo - 1) || !freeSoft(d, hi + 1, hi + mg(d))) ok = false;
       if (!ok) { failed.push(p); continue; }
-      for (let d = 2; d <= 6; d++) mark(d, lo - (d > 2 ? 1 : 0), hi + (d > 2 ? 1 : 0));
-      out.push({ p, cs, d: 2 }); continue;
+      for (let d = d0; d <= d1; d++) mark(d, lo - mg(d), hi + mg(d));
+      if (oled) for (let c = lo - 2; c <= hi + 2; c++) if (inB(c) && far[c] === -1) far[c] = -3;   // obere Reihen liegen unter dem Modul
+      out.push({ p, cs, d: d0 }); continue;
+    }
+    if (p.kind === 'solar') {
+      /* Solarzelle liegt neben dem Brett; nur ihre zwei Kabel stecken in einem freien Loch der jeweiligen Fünferreihe */
+      const ds = [];
+      cs.forEach((c, j) => {
+        const n = p.nets[j], rows = (far[c] === n ? [5, 6, 7, 8] : []).concat(topOnly(n) ? [] : [4, 3, 2, 1, 0]);
+        const d = rows.find(dd => !occ[dd][c]);
+        if (d != null) { occ[d][c] = 1; ds.push(d); }
+      });
+      if (ds.length < cs.length) { failed.push(p); continue; }
+      out.push({ p, cs, d: ds[0], ds }); continue;
     }
     let pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind];
     const tall = p.pinout && p.pinout.to220 ? 0 : BB_TALL[p.kind] || 0;
@@ -2670,7 +2711,8 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
   }
   /* Fünferreihen, die unten wirklich benutzt werden; Brücken nach oben zu Knoten ohne Benutzung unten entfallen */
   const nearUsed = new Set([...wireCols, ...(wireCols2 || []), ...nearOn]);
-  for (const o of out) if (o.d <= 4) o.cs.forEach(c => nearUsed.add(c));
+  for (const o of out) if (o.ds) o.cs.forEach((c, j) => { if (o.ds[j] <= 4) nearUsed.add(c); });
+    else if (o.d <= 4) o.cs.forEach(c => nearUsed.add(c));
   const keep = bridges.filter(b => b.t !== 'br' || nearUsed.has(b.c));
   cost -= 150 * (bridges.length - keep.length);
   let brFail = 0;
@@ -2690,6 +2732,7 @@ function bbEval(A, cols, G, memo, pins) {
   for (const p of A.parts) {
     const cs = p.nets.map(n => cols[n]);
     if (p.kind === 'sprung') { cost += 40 + 12 * Math.abs(cs[0] - (cols[A.parts[p.dip].nets[0]] + p.pos)); continue; }
+    if (p.kind === 'solar') { cost += 2 * cs.reduce((t, c) => t + G.NC - c, 0); continue; }   // Kabel kurz: Reihen nahe am rechten Rand
     if (cs.length === 2) { if (BB_SPAN[p.kind]) cost += BB_SPAN[p.kind](Math.abs(cs[0] - cs[1])); }
     else {
       let fw = 0, bw = 0;
@@ -3020,6 +3063,32 @@ function bbTransistor(xs, y, letters, to220, label) {
   if (label) o += bbText(hi + 16, y + 3, label, 'sb-label');
   return o;
 }
+/* LDR von oben: Keramikscheibe (Ø 5 mm) mit der mäanderförmigen CdS-Bahn, steht über der Zeile darüber */
+function bbLdr(x1, x2, y) {
+  const m = (x1 + x2) / 2, yc = y - 24, r = 19, at = x => m + (x - m) / 22 * 8;
+  let o = [x1, x2].map(x => `<polyline class="sb-bein" fill="none" points="${bf(at(x))},${bf(yc + 12)} ${bf(at(x))},${bf(y - 8)} ${bf(x)},${bf(y - 2)} ${bf(x)},${bf(y)}"/>`).join('');
+  o += bbEnde(x1, y) + bbEnde(x2, y);
+  o += `<circle cx="${bf(m)}" cy="${bf(yc)}" r="${r}" fill="#f5ecd7" stroke="#a8916b" stroke-width="1.2"/>`;
+  o += [-1, 1].map(k => `<path d="M${bf(m + k * 13)},${bf(yc - 11)} V${bf(yc + 11)}" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>`).join('');
+  const pts = [];
+  for (let i = 0; i < 5; i++) { const yy = yc - 10 + 5 * i; pts.push(i % 2 ? [m + 9, yy] : [m - 9, yy], i % 2 ? [m - 9, yy] : [m + 9, yy]); }
+  o += `<polyline points="${pts.map(q => bf(q[0]) + ',' + bf(q[1])).join(' ')}" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round"/>`;
+  o += `<circle cx="${bf(m)}" cy="${bf(yc)}" r="${r - 1.5}" fill="#ffffff" fill-opacity="0.18"/>`;
+  return o;
+}
+/* Solarzelle neben dem Brett: Rahmen, blaue Zellen mit Leiterbahnen, Anschlüsse links (+ oben, − unten) */
+function bbSolarzelle(px, py, w, h, label) {
+  let o = `<rect x="${bf(px)}" y="${bf(py)}" width="${w}" height="${h}" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>`;
+  o += `<rect x="${bf(px + 6)}" y="${bf(py + 6)}" width="${w - 12}" height="${h - 12}" rx="2" fill="#1e3a8a"/>`;
+  const nx = 4, ny = 3, cw = (w - 12) / nx, ch = (h - 12) / ny;
+  for (let i = 1; i < nx; i++) o += `<line x1="${bf(px + 6 + cw * i)}" y1="${bf(py + 6)}" x2="${bf(px + 6 + cw * i)}" y2="${bf(py + h - 6)}" stroke="#cbd5e1" stroke-width="1.5"/>`;
+  for (let j = 1; j < ny; j++) o += `<line x1="${bf(px + 6)}" y1="${bf(py + 6 + ch * j)}" x2="${bf(px + w - 6)}" y2="${bf(py + 6 + ch * j)}" stroke="#cbd5e1" stroke-width="1.5"/>`;
+  for (let i = 0; i < nx; i++) o += `<line x1="${bf(px + 6 + cw * (i + 0.5))}" y1="${bf(py + 6)}" x2="${bf(px + 6 + cw * (i + 0.5))}" y2="${bf(py + h - 6)}" stroke="#93c5fd" stroke-width="0.6" opacity="0.7"/>`;
+  o += `<text class="t-b" style="font-size: 12px; fill: #dc2626" x="${bf(px + 12)}" y="${bf(py + 26)}">+</text>`;
+  o += `<text class="t-b" style="font-size: 12px; fill: #f8fafc" x="${bf(px + 12)}" y="${bf(py + h - 15)}">−</text>`;
+  if (label) o += bbText(px + w / 2, py + h + 14, label, 'sb-teil t-mid');
+  return o;
+}
 function bbPoti(xs, y, label) {   // Trimmpoti von oben, Beine A · Schleifer · B
   const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
   let o = xs.map(x => bbEnde(x, y)).join('');
@@ -3050,10 +3119,28 @@ function bbTaster(xl, xr, yo, yu) {   // Taster über dem Mittelsteg (wie Kap. 1
     o += bbText(x, yy, t, 'sb-label' + a);
   return o;
 }
+const BB_OLED_H = 126;   // Höhe der OLED-Platine über der Stiftleiste (bis knapp unter Zeile a)
 /* Sensormodul mit Stiftleiste; die Platine liegt vom ESP32 weg gekippt über dem Brett */
-function bbModul(xs, names, y, title, np) {
-  const x0 = xs[0] - 17, x1 = xs[xs.length - 1] + 17, mx = (x0 + x1) / 2;
+function bbModul(xs, names, y, title, art) {
+  const np = art === 'neopixel', ow = art === 'oled' ? 50 : 17;
+  const x0 = xs[0] - ow, x1 = xs[xs.length - 1] + ow, mx = (x0 + x1) / 2;
   const fs = names.some(n => String(n).length > 3) ? 7 : 8.5;   // lange Pinnamen kleiner, damit sie nicht ineinanderlaufen
+  if (art === 'oled') {   // OLED-Modul (0,96"): blaue Platine, schwarzes Glas, Stiftleiste oben am Modul
+    const k32 = /32/.test(title), gb = /gelb|yellow|blau|2.?farb/i.test(title);
+    let o = `<rect x="${bf(x0)}" y="${bf(y - BB_OLED_H)}" width="${bf(x1 - x0)}" height="${BB_OLED_H + 11}" rx="5" fill="#1e40af" stroke="#172554" stroke-width="1.5"/>`;
+    o += [[x0 + 8, y - BB_OLED_H + 8], [x1 - 8, y - BB_OLED_H + 8], [x0 + 8, y + 3], [x1 - 8, y + 3]].map(([cx, cy]) => `<circle cx="${bf(cx)}" cy="${bf(cy)}" r="4" fill="#e5e7eb" stroke="#93c5fd"/>`).join('');
+    const gy0 = y - (k32 ? 90 : 112), gy1 = y - (k32 ? 40 : 28), sx0 = x0 + 16, sx1 = x1 - 16;
+    o += `<rect x="${bf(sx0)}" y="${bf(gy0)}" width="${bf(sx1 - sx0)}" height="${bf(gy1 - gy0)}" rx="2" fill="#0a0a0a" stroke="#475569"/>`;
+    const ax0 = sx0 + 6, ax1 = sx1 - 6, ay0 = gy0 + 5, ay1 = gy1 - 9, col = gb ? '#38bdf8' : '#e0f2fe';
+    if (gb) o += `<text style="font-size: 9px; font-weight: 700; fill: #facc15" x="${bf(ax0)}" y="${bf(ay0 + 9)}">${esc(title)}</text>`;
+    else o += `<text style="font-size: 9px; font-weight: 700; fill: ${col}" x="${bf(ax0)}" y="${bf(ay0 + 9)}">${esc(title)}</text>`;
+    if (!k32) o += `<text style="font-size: 9px; fill: ${col}" x="${bf(ax0)}" y="${bf(ay0 + 24)}">Hallo ESP32!</text>`;
+    o += `<polyline points="${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => bf(ax0 + (ax1 - ax0) * i / 8) + ',' + bf(ay1 - [2, 7, 4, 10, 6, 12, 5, 9, 3][i] * (k32 ? 0.6 : 1))).join(' ')}" fill="none" stroke="${col}" stroke-width="1.5"/>`;
+    o += `<rect x="${bf(xs[0] - 9)}" y="${bf(y - 7)}" width="${bf(xs[xs.length - 1] - xs[0] + 18)}" height="14" rx="2" fill="#0b0f19"/>`;
+    o += xs.map(x => `<circle cx="${bf(x)}" cy="${bf(y)}" r="3.5" fill="#fbbf24"/>`).join('');
+    o += xs.map((x, i) => `<text class="t-white t-b t-mid" style="font-size: 7.5px" x="${bf(x)}" y="${bf(y - 12)}">${esc(names[i])}</text>`).join('');
+    return o;
+  }
   let o = np ? `<rect x="${bf(x0)}" y="${bf(y - 107)}" width="${bf(x1 - x0)}" height="118" rx="6" fill="#111827" stroke="#000000" stroke-width="1.5"/>`
              : `<rect x="${bf(x0)}" y="${bf(y - 107)}" width="${bf(x1 - x0)}" height="118" rx="6" fill="#6d28d9" stroke="#3b0764" stroke-width="1.5"/>`;
   if (np) {   // Neopixel-Platine: WS2812-LEDs (weißes Gehäuse, rote/grüne/blaue Chips wie in Kap. 7)
@@ -3093,9 +3180,9 @@ function bbDip(xs, yf, ye, title) {
   return o;
 }
 /* Steckkabel quer über das Brett (leicht gebogen) */
-function bbSprung(x1, y1, x2, y2, cls) {
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
-  const cx = mx + (y2 - y1) / len * 14, cy = my - (x2 - x1) / len * 14;
+function bbSprung(x1, y1, x2, y2, cls, bow) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1, b = bow == null ? 14 : bow;
+  const cx = mx + (y2 - y1) / len * b, cy = my - (x2 - x1) / len * b;
   return `<path class="w w-${cls}" d="M${bf(x1)},${bf(y1)} Q${bf(cx)},${bf(cy)} ${bf(x2)},${bf(y2)}"/>` +
     `<circle class="f-${cls}" cx="${bf(x1)}" cy="${bf(y1)}" r="3.5"/><circle class="f-${cls}" cx="${bf(x2)}" cy="${bf(y2)}" r="3.5"/>`;
 }
@@ -3191,6 +3278,9 @@ function bbBuild(A0, sol, opt) {
   /* Bauteile. Beschriftungen kommen danach: jede hat mehrere mögliche Plätze, genommen wird der erste,
      der keine andere Beschriftung und keinen fremden Bauteilkörper überdeckt. */
   const bodies = [], labels = [], fixed = [];
+  /* Solarzellen rechts neben dem Brett, außerhalb der Kabel, die rechts am Brett vorbei laufen */
+  let solarY = 0;
+  const solarX = Math.max(G.bx + 412 + 22 * (G.NC - 17), A.esp ? G.ex + 422 : 0, ...ev.route.polys.flat().map(q => q[0])) + 44;
   pk.out.forEach(({ p, cs, d }, own) => {
     const y = yd(d), xs = cs.map(hx), c = p.c || {}, v = c.value || '', H = i => bbHole(d, cs[i]);
     const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
@@ -3238,6 +3328,22 @@ function bbBuild(A0, sol, opt) {
                      : [[m + 25, y - 21, 'start'], [m - 25, y - 21, 'end'], [m, y - 48, 'mid']]);
         break;
       }
+      case 'ldr':
+        s.push(bbLdr(xs[0], xs[1], y)); steps.push(`LDR ${v}: ${H(0)} – ${H(1)} (beliebig herum)`);
+        body([m - 20, y - 44, m + 20, y]); lab(v || 'LDR', [[m + 23, y - 21, 'start'], [m - 23, y - 21, 'end'], [m, y - 48, 'mid']]);
+        break;
+      case 'solar': {
+        /* auf Höhe der beiden Löcher, damit die Kabel fast waagerecht liegen; weitere Zellen darunter */
+        const ds = pk.out[own].ds, w = 120, h = 84, px = solarX, hp = [xs[0], yd(ds[0])], hm = [xs[1], yd(ds[1])];
+        const py = Math.max((hp[1] + hm[1]) / 2 - h / 2, G.by, solarY), tp = [px + 4, py + 20], tm = [px + 4, py + h - 20];
+        solarY = py + h + 34;
+        s.push(bbSolarzelle(px, py, w, h, 'Solarzelle' + (v ? ' ' + v : '')));
+        s.push(bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5));
+        ext(px + w + 8, py + h + 22);
+        steps.push(`Solarzelle ${v}: liegt rechts neben dem Brett; rotes Kabel (+) nach ${bbHole(ds[0], cs[0])}, schwarzes Kabel (−) nach ${bbHole(ds[1], cs[1])}`);
+        body([px, py, px + w, py + h]);
+        break;
+      }
       case 'poti':
         s.push(bbPoti(xs, y)); steps.push(`Potentiometer ${v}: A ${H(0)}, Schleifer ${H(1)}, B ${H(2)}`);
         body([lo - 12, y - 44, hi + 12, y]); lab(v, [[hi + 16, y - 22, 'start'], [lo - 16, y - 22, 'end'], [m, y - 49, 'mid']]);
@@ -3278,9 +3384,11 @@ function bbBuild(A0, sol, opt) {
       case 'modul': {
         const ord = cs.map((cc, i) => i).sort((a, b) => cs[a] - cs[b]);
         const names = p.d.pins.map(q => q.name);
-        s.push(bbModul(ord.map(i => xs[i]), ord.map(i => names[i]), y, v || p.d.name, c.type === 'neopixel'));
-        steps.push(`${p.d.name}${v ? ' ' + v : ''}: Stiftleiste in ${ord.map(i => names[i] + ' ' + H(i)).join(', ')}`);
-        body([lo - 17, y - 107, hi + 17, y + 11]);
+        s.push(bbModul(ord.map(i => xs[i]), ord.map(i => names[i]), y, v || p.d.name, c.type));
+        steps.push(`${p.d.name}${v ? ' ' + v : ''}: Stiftleiste in ${ord.map(i => names[i] + ' ' + H(i)).join(', ')}` +
+          (c.type === 'oled' ? ' (Reihenfolge GND · VCC · SCL · SDA auf dem eigenen Modul prüfen, manche haben VCC und GND vertauscht)' : ''));
+        const ow = c.type === 'oled' ? 50 : 17;
+        body([lo - ow, y - (c.type === 'oled' ? BB_OLED_H : 107), hi + ow, y + 11]);
         break;
       }
     }
@@ -3475,7 +3583,7 @@ function openBreadboard() {
       if (!dc || c2 < 1 || c2 > G.NC) return render();
       return apply(() => put(st.sol.cols, dr.n, c2));
     }
-    const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung'].includes(p.kind);
+    const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung', 'solar'].includes(p.kind);
     const yy = G.yd(d) + (q.y - dr.y0);
     let nd = d;
     if (!fest) for (let k = 0; k <= 9; k++) if (Math.abs(G.yd(k) - yy) < Math.abs(G.yd(nd) - yy)) nd = k;
