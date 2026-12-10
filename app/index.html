@@ -3227,6 +3227,8 @@ function bbSolarzelle(px, py, w, h, label) {
   if (label) o += bbText(px + w / 2, py + h + 14, label, 'sb-teil t-mid');
   return o;
 }
+/* Kabel eines Geräts neben dem Brett: rot vom Loch hp zur Buchse tp, schwarz von hm zu tm */
+const bbKabelPaar = (hp, hm, tp, tm) => bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5);
 /* Teile neben dem Brett: Größe, Anschlusspunkte (rot, schwarz) relativ zur linken oberen Ecke, Namen der Anschlüsse */
 const BB_AUSSEN = {
   solar: { w: 120, h: 84, tp: [4, 20], tm: [4, 64], namen: ['+', '−'] },
@@ -3486,7 +3488,7 @@ function bbBuild(A0, sol, opt) {
       x += Math.max(...sp.map(it => it.g.w)) + 48;
     }
   }
-  const kabelS = [], kabelEnden = [];   // Kabel der Teile neben dem Brett: über allem, nicht in der Bauteilgruppe
+  const kabelS = [], kabelEnden = [], geraete = [];   // Kabel der Teile neben dem Brett: über allem, nicht in der Bauteilgruppe
   pk.out.forEach(({ p, cs, d }, own) => {
     const y = yd(d), xs = cs.map(hx), c = p.c || {}, v = c.value || '', H = i => bbHole(d, cs[i]);
     const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
@@ -3548,7 +3550,8 @@ function bbBuild(A0, sol, opt) {
         const titel = name + (v ? ' ' + v : '');
         s.push(c.type === 'solar' ? bbSolarzelle(px, py, w, h, titel) : c.type === 'motor' ? bbMotor(px, py, w, h, gen, titel)
           : bbMessgeraet(px, py, w, h, c.type === 'voltmeter' ? 'V' : 'A', titel, tp, tm));
-        kabelS.push(bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5));
+        kabelS.push(`<g data-k="${own}">${bbKabelPaar(hp, hm, tp, tm)}</g>`);
+        geraete.push({ own, hp, hm, tp, tm });
         kabelEnden.push({ own, p, j: 0, x: hp[0], y: hp[1] }, { own, p, j: 1, x: hm[0], y: hm[1] });
         ext(px + w + 8, py + h + 22); ext(px - 8, py);
         const [a1, a2] = g.namen, wie = c.type === 'amperemeter' ? ', in Reihe geschaltet' : c.type === 'voltmeter' ? ', parallel geschaltet' : '';
@@ -3687,7 +3690,7 @@ function bbBuild(A0, sol, opt) {
   const inner = `<defs><pattern id="${pid}-loecher" width="22" height="22" patternUnits="userSpaceOnUse" x="${bf(hx(1) - 11)}" y="${bf(G.hyR('a') - 11)}"><rect class="sb-loch" x="7" y="7" width="8" height="8" rx="1.5"/></pattern></defs>\n` +
     `<rect class="sb-grund" x="${x0}" width="${w}" height="${h}" rx="14"/>\n${s.join('\n')}\n</svg>`;
   return {
-    steps, w, h, griffe, G, cols: cols.slice(), A, kabelEnden, far: pk.far.slice(),
+    steps, w, h, griffe, G, cols: cols.slice(), A, kabelEnden, geraete, far: pk.far.slice(),
     /* eigenständig (mit Stil), z. B. zum Speichern und für die Vorschau */
     svg: `<svg xmlns="http://www.w3.org/2000/svg" class="dia dia--brett" width="${w}" height="${h}" viewBox="${x0} 0 ${w} ${h}" role="img" aria-label="${esc(label)}">\n<style>${BB_CSS}</style>\n` + inner,
     /* für py.nitbw.de: Stil kommt aus assets/css/shared.css */
@@ -3792,6 +3795,10 @@ function openBreadboard() {
     if (!drag || e.pointerId !== drag.pid) return;
     const q = toSvg(e), dx = q.x - drag.x0;
     if (drag.type === 'part' || drag.type === 'kabel') { if (drag.el) drag.el.setAttribute('transform', `translate(${bf(dx)} ${bf(q.y - drag.y0)})`); }
+    if (drag.type === 'part' && drag.g.p.kind === 'aussen') {   // Kabel gehen mit, ihre Enden auf dem Brett bleiben
+      const k = cur.geraete.find(o => o.own === drag.g.own), el = fig.querySelector(`g[data-k="${drag.g.own}"]`), dy = q.y - drag.y0;
+      if (k && el) el.innerHTML = bbKabelPaar(k.hp, k.hm, [k.tp[0] + dx, k.tp[1] + dy], [k.tm[0] + dx, k.tm[1] + dy]);
+    }
     else drag.el.setAttribute('transform', `translate(${Math.round(dx / 22) * 22} 0)`);
   });
   const endDrag = (e, cancel) => {
