@@ -465,7 +465,7 @@ kbd {
           <li>Schienen mit +3,3 V bzw. +5 V hängen am 3V3- bzw. 5V-Pin des ESP32, Masse an GND. Andere Spannungen und Anschlüsse kommen an eine Klemmleiste.</li>
           <li>Unten im Fenster lässt sich das Brett wählen: <b>kleines Brett</b> mit 17 Reihen (wie auf py.nitbw.de) oder <b>halbes Brett mit Potenzialschienen</b> (30 Reihen). Dort kommen GND an die Minusschiene und die Versorgung mit den meisten Anschlüssen an die Plusschiene; jede Fünferreihe dieser Knoten bekommt ein kurzes Kabel zur Schiene. Eine zweite Versorgung (z. B. 3,3 V neben 9 V) kommt an die obere Plusschiene; ihre Bauteile stecken dann in der oberen Hälfte, und die beiden Minusschienen sind links außen verbunden.</li>
           <li>Die Liste neben der Zeichnung ist die Bauanleitung (Loch für Loch). <b>Andere Anordnung</b> probiert eine neue Verteilung.</li>
-          <li><b>Von Hand verschieben:</b> Ein Bauteil nach oben oder unten ziehen wechselt seine Zeile; nach links oder rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Eine farbige Fünferreihe in der unteren Hälfte lässt sich seitlich ziehen und tauscht dann den Platz. Die Kabel zum ESP32 werden jedes Mal neu verlegt. Passt etwas danach nicht mehr, wird die Änderung zurückgenommen. <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> bzw. <b>↶ Rückgängig</b> nimmt die letzte Verschiebung zurück, <b>ESP32 drehen</b> dreht das Board um 180°.</li>
+          <li><b>Von Hand verschieben:</b> Ein Bauteil nach oben oder unten ziehen wechselt seine Zeile; nach links oder rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Eine farbige Fünferreihe in der unteren Hälfte lässt sich seitlich ziehen und tauscht dann den Platz. Die Kabel zum ESP32 werden jedes Mal neu verlegt. Solarzelle, Motor und Messgeräte neben dem Brett lassen sich frei an jede Stelle ziehen; das Ende eines ihrer Kabel lässt sich in ein anderes Loch umstecken, solange es zum selben Knoten gehört (gleiche Fünferreihe, eine weitere Reihe desselben Knotens oder die obere Hälfte über einer Brücke). Passt etwas danach nicht mehr, wird die Änderung zurückgenommen. <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> bzw. <b>↶ Rückgängig</b> nimmt die letzte Verschiebung zurück, <b>ESP32 drehen</b> dreht das Board um 180°.</li>
           <li>Bei Transistoren steht die Belegung (z. B. C B E) auf dem Gehäuse. Bei unbekannten Typen bitte im Datenblatt prüfen.</li>
           <li>Export als SVG oder PNG. <b>Für py.nitbw.de kopieren</b> liefert das SVG mit den Klassen der Seite (ohne eigenen Stil).</li>
         </ul>
@@ -665,7 +665,7 @@ thermistor('ntc', 'NTC (Heißleiter)', '−', '10 kΩ', 'Widerstand sinkt mit de
 thermistor('ptc', 'PTC (Kaltleiter)', '+', 'KTY81', 'Widerstand steigt mit der Temperatur', ['KTY81', 'Pt100', 'Pt1000', '1 kΩ']);
 
 /* Messgeräte & Motoren (auf dem Steckbrett neben dem Brett) */
-const kreis = t => [C(0, 0, 20), L(-40, 0, -20, 0), L(20, 0, 40, 0), T(0, 7, t, { size: 19 })];
+const kreis = t => [C(0, 0, 20), L(-40, 0, -20, 0), L(20, 0, 40, 0), T(0, 0, t, { size: 19, vc: 1 })];
 def({ id: 'motor', name: 'Motor / Generator', cat: CAT_MESS, prefix: 'M', altPrefix: 'G', value: '', hint: 'als Motor oder Generator',
   suggest: ['3 V', '5 V', '6 V', '12 V', 'Fahrraddynamo'],
   altSelect: ['Motor', 'Generator'], prims: kreis('M'), altPrims: kreis('G'),
@@ -1177,7 +1177,11 @@ function symbolSVG(inst, d, col, sw) {
       if (mir !== (r180 ? 1 : 0)) a = a === 'start' ? 'end' : a === 'end' ? 'start' : a;
       shapes += `<text transform="translate(${p.x} ${p.y})${mir ? ' scale(-1 1)' : ''}${r180 ? ' rotate(180)' : ''}" font-size="${p.size || 14}" text-anchor="${a}" dominant-baseline="central" fill="${col}" font-family="Helvetica, Arial, sans-serif">${esc(p.text)}</text>`;
     }
-    else if (p.t === 'text') { const q = xf(inst, p.x, p.y); texts += textSVG(q[0], q[1], p.text, p.size || 14, p.anchor || 'middle', col); }
+    else if (p.t === 'text') {
+      /* vc: (x, y) ist die Mitte des Buchstabens; die Grundlinie liegt immer darunter, auch wenn das Bauteil gedreht ist */
+      const q = xf(inst, p.x, p.y), dy = p.vc ? (p.size || 14) * 0.36 : 0;
+      texts += textSVG(q[0], q[1] + dy, p.text, p.size || 14, p.anchor || 'middle', col);
+    }
     else shapes += primSVG(p, col, sw);
   }
   return `<g transform="${tf(inst)}">${shapes}</g>${texts}`;
@@ -2781,14 +2785,16 @@ function bbPack1(A, cols, NC, wireCols, wireCols2, pins, base) {
     }
     if (p.kind === 'aussen') {
       /* Solarzelle, Motor, Messgerät liegen neben dem Brett; nur ihre zwei Kabel stecken in einem freien Loch der jeweiligen Fünferreihe */
-      const ds = [];
-      cs.forEach((c, j) => {
-        const n = p.nets[j], rows = (far[c] === n ? [5, 6, 7, 8] : []).concat(topOnly(n) ? [] : [4, 3, 2, 1, 0]);
-        const d = rows.find(dd => !occ[dd][c]);
+      /* von Hand umgesteckte Kabel: pins.get(p) = { n: Knoten je Kabel, d: Zeile je Kabel (oder null) } */
+      const want = pins && pins.get(p), nets = want && want.n ? want.n : p.nets, ccs = nets.map(n => cols[n]), ds = [];
+      ccs.forEach((c, j) => {
+        const n = nets[j], rows = (far[c] === n ? [5, 6, 7, 8, 9] : []).concat(topOnly(n) ? [] : [4, 3, 2, 1, 0]);
+        const w = want && want.d ? want.d[j] : null;
+        const d = w != null ? (rows.includes(w) && !occ[w][c] ? w : null) : rows.find(dd => !occ[dd][c]);
         if (d != null) { occ[d][c] = 1; ds.push(d); }
       });
-      if (ds.length < cs.length) { failed.push(p); continue; }
-      out.push({ p, cs, d: ds[0], ds }); continue;
+      if (ds.length < ccs.length) { failed.push(p); continue; }
+      out.push({ p, cs: ccs, d: ds[0], ds, nets }); continue;
     }
     let pref = pins && pins.has(p) ? [pins.get(p)] : BB_PREF[p.kind];
     const tall = p.pinout && p.pinout.to220 ? 0 : BB_TALL[p.kind] || 0;
@@ -3458,7 +3464,8 @@ function bbBuild(A0, sol, opt) {
   const ausLage = new Map();
   {
     const GAP = 40, top = G.by, bot = G.bottom + 30;   // GAP enthält die Beschriftung unter dem Teil
-    const items = pk.out.map((o, own) => ({ o, own })).filter(q => q.o.p.kind === 'aussen').map(({ o, own }) => {
+    pk.out.forEach((o, own) => { if (o.p.kind === 'aussen' && opt.lage && opt.lage.has(o.p)) ausLage.set(own, opt.lage.get(o.p).slice()); });
+    const items = pk.out.map((o, own) => ({ o, own })).filter(q => q.o.p.kind === 'aussen' && !ausLage.has(q.own)).map(({ o, own }) => {
       const g = BB_AUSSEN[o.p.c.type];
       return { own, g, want: (yd(o.ds[0]) + yd(o.ds[1])) / 2 - g.h / 2 };
     }).sort((a, b) => a.want - b.want);
@@ -3479,6 +3486,7 @@ function bbBuild(A0, sol, opt) {
       x += Math.max(...sp.map(it => it.g.w)) + 48;
     }
   }
+  const kabelS = [], kabelEnden = [];   // Kabel der Teile neben dem Brett: über allem, nicht in der Bauteilgruppe
   pk.out.forEach(({ p, cs, d }, own) => {
     const y = yd(d), xs = cs.map(hx), c = p.c || {}, v = c.value || '', H = i => bbHole(d, cs[i]);
     const lo = Math.min(...xs), hi = Math.max(...xs), m = (lo + hi) / 2;
@@ -3540,11 +3548,12 @@ function bbBuild(A0, sol, opt) {
         const titel = name + (v ? ' ' + v : '');
         s.push(c.type === 'solar' ? bbSolarzelle(px, py, w, h, titel) : c.type === 'motor' ? bbMotor(px, py, w, h, gen, titel)
           : bbMessgeraet(px, py, w, h, c.type === 'voltmeter' ? 'V' : 'A', titel, tp, tm));
-        s.push(bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5));
-        ext(px + w + 8, py + h + 22);
+        kabelS.push(bbSprung(hp[0], hp[1], tp[0], tp[1], 'vcc', 5) + bbSprung(hm[0], hm[1], tm[0], tm[1], 'gnd', 5));
+        kabelEnden.push({ own, p, j: 0, x: hp[0], y: hp[1] }, { own, p, j: 1, x: hm[0], y: hm[1] });
+        ext(px + w + 8, py + h + 22); ext(px - 8, py);
         const [a1, a2] = g.namen, wie = c.type === 'amperemeter' ? ', in Reihe geschaltet' : c.type === 'voltmeter' ? ', parallel geschaltet' : '';
         steps.push(`${titel}: liegt rechts neben dem Brett${wie}; rotes Kabel (${a1}) nach ${bbHole(ds[0], cs[0])}, schwarzes Kabel (${a2}) nach ${bbHole(ds[1], cs[1])}`);
-        body([px, py, px + w, py + h]);
+        body([px, py, px + w, py + h + 18]);
         break;
       }
       case 'poti':
@@ -3597,6 +3606,7 @@ function bbBuild(A0, sol, opt) {
     }
     s.push(`<g data-p="${own}">${s.splice(start).join('')}</g>`);
   });
+  s.push(...kabelS);
   if (pk.fail) steps.push(`⚠ ${pk.fail} Bauteil(e) passen nicht aufs Brett.`);
   /* für das Verschieben von Hand: Bereich jedes Bauteils (Vereinigung seiner Körper) */
   const griffe = pk.out.map(({ p, cs, d }, own) => {
@@ -3604,7 +3614,7 @@ function bbBuild(A0, sol, opt) {
     const xs = cs.map(hx), y = yd(d);
     const box = bs.length ? [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))]
                           : [Math.min(...xs) - 6, y - 6, Math.max(...xs) + 6, y + 6];
-    return { own, p, cs, d, box };
+    return { own, p, cs, d, box, lage: ausLage.get(own), ds: pk.out[own].ds, nets: pk.out[own].nets };
   });
   /* Kabel von Zeile j in die Potenzialschiene, eins je Fünferreihe eines Schienen-Knotens */
   A.nets.forEach((n, i) => {
@@ -3677,7 +3687,7 @@ function bbBuild(A0, sol, opt) {
   const inner = `<defs><pattern id="${pid}-loecher" width="22" height="22" patternUnits="userSpaceOnUse" x="${bf(hx(1) - 11)}" y="${bf(G.hyR('a') - 11)}"><rect class="sb-loch" x="7" y="7" width="8" height="8" rx="1.5"/></pattern></defs>\n` +
     `<rect class="sb-grund" x="${x0}" width="${w}" height="${h}" rx="14"/>\n${s.join('\n')}\n</svg>`;
   return {
-    steps, w, h, griffe, G, cols: cols.slice(), A,
+    steps, w, h, griffe, G, cols: cols.slice(), A, kabelEnden, far: pk.far.slice(),
     /* eigenständig (mit Stil), z. B. zum Speichern und für die Vorschau */
     svg: `<svg xmlns="http://www.w3.org/2000/svg" class="dia dia--brett" width="${w}" height="${h}" viewBox="${x0} 0 ${w} ${h}" role="img" aria-label="${esc(label)}">\n<style>${BB_CSS}</style>\n` + inner,
     /* für py.nitbw.de: Stil kommt aus assets/css/shared.css */
@@ -3693,7 +3703,7 @@ function openBreadboard() {
   const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'bb-modal';
   ov.innerHTML = `<div id="bb-box" role="dialog" aria-labelledby="bb-title">
     <div id="bb-head"><h2 id="bb-title">Steckbrett-Ansicht</h2><button id="bb-close" title="Schließen (Esc)">✕</button></div>
-    <div id="bb-main"><div id="bb-fig"></div><div id="bb-info"><p class="bb-hint">Mit der Maus verschieben: Bauteil nach oben/unten wechselt die Zeile, nach links/rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Farbige Fünferreihen in der unteren Hälfte lassen sich seitlich ziehen.</p><div id="bb-notes"></div><h4>Aufbau</h4><ol id="bb-steps"></ol></div></div>
+    <div id="bb-main"><div id="bb-fig"></div><div id="bb-info"><p class="bb-hint">Mit der Maus verschieben: Bauteil nach oben/unten wechselt die Zeile, nach links/rechts wandern seine Fünferreihen mit (verbundene Bauteile kommen mit). Farbige Fünferreihen in der unteren Hälfte lassen sich seitlich ziehen. Geräte neben dem Brett lassen sich frei verschieben, ihre Kabelenden in ein anderes Loch desselben Knotens umstecken.</p><div id="bb-notes"></div><h4>Aufbau</h4><ol id="bb-steps"></ol></div></div>
     <div id="bb-foot">
       <button class="btn-ed" id="bb-undo" title="Letzte Verschiebung zurücknehmen (Strg/⌘+Z)">↶ Rückgängig</button>
       <button class="btn-ed" id="bb-again" title="Eine andere Verteilung auf dem Brett ausprobieren (verwirft Verschiebungen von Hand)">Andere Anordnung</button>
@@ -3715,7 +3725,7 @@ function openBreadboard() {
   const seen = [new Set(), new Set()];   // gezeigte Anordnungen je Lage des ESP32
   let seed = 1;
   const render = msg => {
-    cur = bbBuild(A, st.sol, { name, pins: st.pins });
+    cur = bbBuild(A, st.sol, { name, pins: st.pins, lage: st.lage });
     $('bb-fig').innerHTML = cur.svg;
     $('bb-steps').innerHTML = cur.steps.map(t => `<li>${esc(t)}</li>`).join('');
     const notes = A.notes.slice();
@@ -3731,16 +3741,16 @@ function openBreadboard() {
       if (!document.body.contains(ov)) return;
       const sol = bbSolve(A, seed, seen, bbBrett);
       seen[sol.rot ? 1 : 0].add(sol.cols.join(','));
-      st = { sol, pins: new Map() }; hist.length = 0;
+      st = { sol, pins: new Map(), lage: new Map() }; hist.length = 0;
       render();
     }, 30);
   };
   /* Änderungen von Hand: ausprobieren, und wenn danach ein Bauteil nicht mehr passt, zurücknehmen */
-  const snap = () => ({ sol: Object.assign({}, st.sol, { cols: st.sol.cols.slice() }), pins: new Map(st.pins) });
+  const snap = () => ({ sol: Object.assign({}, st.sol, { cols: st.sol.cols.slice() }), pins: new Map(st.pins), lage: new Map(st.lage) });
   const failOf = t => bbEval(t.sol.A, t.sol.cols, bbGeom(t.sol.A, t.sol.NC, 1, t.sol.rot, 0), null, t.pins).pack.fail;
-  const apply = fn => {
+  const apply = (fn, nein) => {
     const before = snap(), f0 = failOf(st);
-    if (fn() === false || failOf(st) > f0) { st = before; render('Dort ist kein Platz – die Änderung wurde zurückgenommen.'); return; }
+    if (fn() === false || failOf(st) > f0) { st = before; render(nein || 'Dort ist kein Platz – die Änderung wurde zurückgenommen.'); return; }
     hist.push(before); render();
   };
   const put = (cols, n, c) => { const old = cols[n], o = cols.indexOf(c); cols[n] = c; if (o >= 0 && o !== n) cols[o] = old; };
@@ -3755,8 +3765,16 @@ function openBreadboard() {
     const sv = fig.querySelector('svg');
     if (!sv || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const q = toSvg(e), G = cur.G;
-    const g = cur.griffe.slice().reverse().find(h => q.x >= h.box[0] - 3 && q.x <= h.box[2] + 3 && q.y >= h.box[1] - 3 && q.y <= h.box[3] + 3);
-    if (g) drag = { type: 'part', g, x0: q.x, y0: q.y, el: sv.querySelector(`g[data-p="${g.own}"]`) };
+    /* Kabelende eines Teils neben dem Brett: in ein anderes Loch desselben Knotens umstecken */
+    const ke = cur.kabelEnden.find(k => Math.hypot(q.x - k.x, q.y - k.y) <= 8);
+    const g = !ke && cur.griffe.slice().reverse().find(h => q.x >= h.box[0] - 3 && q.x <= h.box[2] + 3 && q.y >= h.box[1] - 3 && q.y <= h.box[3] + 3);
+    if (ke) {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      [['cx', ke.x], ['cy', ke.y], ['r', 7], ['fill', 'rgba(37,99,235,0.35)'], ['stroke', '#2563eb'], ['stroke-width', 2]].forEach(([k, v]) => r.setAttribute(k, v));
+      sv.appendChild(r);
+      drag = { type: 'kabel', ke, x0: q.x, y0: q.y, el: r };
+    }
+    else if (g) drag = { type: 'part', g, x0: q.x, y0: q.y, el: sv.querySelector(`g[data-p="${g.own}"]`) };
     else {
       const c = Math.round((q.x - G.hx(1)) / 22) + 1, n = cur.cols.indexOf(c);
       if (c < 1 || c > G.NC || n < 0 || Math.abs(q.x - G.hx(c)) > 11 || q.y < G.yd(4) - 12 || q.y > G.yd(0) + 12) return;
@@ -3773,7 +3791,7 @@ function openBreadboard() {
   fig.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.pid) return;
     const q = toSvg(e), dx = q.x - drag.x0;
-    if (drag.type === 'part') { if (drag.el) drag.el.setAttribute('transform', `translate(${bf(dx)} ${bf(q.y - drag.y0)})`); }
+    if (drag.type === 'part' || drag.type === 'kabel') { if (drag.el) drag.el.setAttribute('transform', `translate(${bf(dx)} ${bf(q.y - drag.y0)})`); }
     else drag.el.setAttribute('transform', `translate(${Math.round(dx / 22) * 22} 0)`);
   });
   const endDrag = (e, cancel) => {
@@ -3786,7 +3804,29 @@ function openBreadboard() {
       if (!dc || c2 < 1 || c2 > G.NC) return render();
       return apply(() => put(st.sol.cols, dr.n, c2));
     }
+    if (dr.type === 'kabel') {
+      /* Ziel-Loch bestimmen; es muss zu einer Fünferreihe desselben Knotens gehören (auch eine aufgeteilte Reihe) */
+      const { p, j } = dr.ke, gr = cur.griffe.find(h => h.p === p), x = dr.ke.x + q.x - dr.x0, y = dr.ke.y + q.y - dr.y0;
+      const c = Math.round((x - G.hx(1)) / 22) + 1;
+      let d = 0; for (let k = 1; k <= 9; k++) if (Math.abs(G.yd(k) - y) < Math.abs(G.yd(d) - y)) d = k;
+      if (c < 1 || c > G.NC || Math.abs(x - G.hx(c)) > 11 || Math.abs(G.yd(d) - y) > 11) return render();
+      if (c === gr.cs[j] && d === gr.ds[j]) return render();
+      const nets = st.sol.A.nets, wurzel = n => { while (nets[n] && nets[n].of != null) n = nets[n].of; return n; };
+      const ziel = d <= 4 ? cur.cols.indexOf(c) : cur.far[c];
+      if (ziel == null || ziel < 0 || wurzel(ziel) !== wurzel(gr.nets[j]))
+        return render('Dieses Loch gehört zu einem anderen Knoten. Das Kabel kann nur in eine Fünferreihe gesteckt werden, die mit seinem Anschluss verbunden ist.');
+      return apply(() => {
+        const alt = st.pins.get(p), w = { n: gr.nets.slice(), d: alt && alt.d ? alt.d.slice() : gr.ds.slice() };
+        w.n[j] = ziel; w.d[j] = d;
+        st.pins.set(p, w);
+      }, 'Dort ist kein freies Loch – die Änderung wurde zurückgenommen.');
+    }
     const { p, d } = dr.g, fest = ['taster', 'modul', 'dip', 'sprung', 'aussen'].includes(p.kind);
+    if (p.kind === 'aussen') {   // Teil neben dem Brett: frei verschieben (nicht über den oberen Rand hinaus)
+      const dx = q.x - dr.x0, dy = q.y - dr.y0;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return render();
+      return apply(() => { st.lage.set(p, [Math.round(dr.g.lage[0] + dx), Math.max(4, Math.round(dr.g.lage[1] + dy))]); });
+    }
     const yy = G.yd(d) + (q.y - dr.y0);
     let nd = d;
     if (!fest) for (let k = 0; k <= 9; k++) if (Math.abs(G.yd(k) - yy) < Math.abs(G.yd(nd) - yy)) nd = k;
