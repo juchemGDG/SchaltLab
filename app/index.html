@@ -437,7 +437,8 @@ kbd {
           <li>Alternativ: Anschluss <b>antippen</b>, dann Eckpunkte nacheinander anklicken; ein Klick auf einen Anschluss oder eine Leitung beendet, ebenso Doppelklick oder <kbd>Enter</kbd>. <kbd>Leertaste</kbd> wechselt die Knickrichtung, <kbd>Esc</kbd> bricht ab.</li>
           <li>Mit „Leitung“ (<kbd>W</kbd>) in der Menüleiste kannst du überall beginnen, auch auf einer bestehenden Leitung – dort entsteht automatisch ein Verbindungspunkt.</li>
           <li><b>Verbindungspunkte</b> erscheinen automatisch, wo drei oder mehr Leitungsenden zusammentreffen. Leitungen, die sich nur kreuzen, sind nicht verbunden.</li>
-          <li><b>Leitung verschieben:</b> Leitung anfassen und senkrecht zur Richtung ziehen.</li>
+          <li><b>Leitung verschieben:</b> Leitung anfassen und senkrecht zur Richtung ziehen. Eine <b>Ecke</b> anfassen verschiebt den Knick in beide Richtungen; die Nachbarstücke wandern mit.</li>
+          <li>Leitungen laufen in Richtung des Anschlusses aus dem Bauteil heraus – ein Anschluss unten wird von unten angefahren, nicht quer durch das Bauteil.</li>
         </ul>
       </section>
       <section>
@@ -934,7 +935,7 @@ function allPins(only) {
       if (c.mir) vx = -vx;
       const [cs, sn] = CS[c.rot || 0];
       const wx = vx * cs - vy * sn, wy = vx * sn + vy * cs;
-      out.push({ c, id: c.id, i, name: pn.name, x, y, ax: Math.abs(wx) > Math.abs(wy) ? 'H' : 'V' });
+      out.push({ c, id: c.id, i, name: pn.name, x, y, ax: Math.abs(wx) > Math.abs(wy) ? 'H' : 'V', dir: [Math.round(wx), Math.round(wy)] });
     });
   }
   return out;
@@ -946,6 +947,11 @@ function pinAt(p, tol) {
 }
 function axisAt(pt) {
   for (const q of allPins()) if (Math.abs(q.x - pt[0]) < 0.5 && Math.abs(q.y - pt[1]) < 0.5) return q.ax;
+  return null;
+}
+/* Richtung, in die der Anschluss an diesem Punkt vom Bauteil weg zeigt (z. B. [0, 1] = nach unten) */
+function dirAt(pt) {
+  for (const q of allPins()) if (Math.abs(q.x - pt[0]) < 0.5 && Math.abs(q.y - pt[1]) < 0.5) return q.dir;
   return null;
 }
 function segDist(p, a, b) {
@@ -992,19 +998,51 @@ function cleanPts(pts) {
   }
   return a;
 }
-function route(a, b, axA, axB, flip) {
-  if (a[0] === b[0] || a[1] === b[1]) return [a, b];
-  if (!axA) axA = axB ? (axB === 'H' ? 'V' : 'H') : (Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'H' : 'V');
-  if (flip) axA = axA === 'H' ? 'V' : 'H';
-  if (axA === 'H' && axB === 'H') { const mx = snapV((a[0] + b[0]) / 2); return [a, [mx, a[1]], [mx, b[1]], b]; }
-  if (axA === 'V' && axB === 'V') { const my = snapV((a[1] + b[1]) / 2); return [a, [a[0], my], [b[0], my], b]; }
-  return axA === 'H' ? [a, [b[0], a[1]], b] : [a, [a[0], b[1]], b];
+/* Rechtwinklige Leitung von a nach b. ea/eb: Richtung des Anschlusses ([dx, dy], zeigt vom Bauteil weg),
+   nur eine Achse ('H'/'V') oder null. Die Leitung verlässt bzw. erreicht einen Anschluss in seiner Richtung,
+   also von außen, und nie quer durch das Bauteil. Unter den möglichen Wegen gewinnt der mit den wenigsten
+   Knicken und der kürzesten Länge; flip nimmt den besten Weg, der mit der anderen Achse beginnt. */
+function route(a, b, ea, eb, flip) {
+  if (eq(a, b)) return [a, b];
+  const STUB = 20, isDir = e => Array.isArray(e);
+  const sA = isDir(ea) ? [a[0] + ea[0] * STUB, a[1] + ea[1] * STUB] : a, sB = isDir(eb) ? [b[0] + eb[0] * STUB, b[1] + eb[1] * STUB] : b;
+  const uniq = v => [...new Set(v)];
+  const xs = uniq([snapV((a[0] + b[0]) / 2), sA[0], sB[0], Math.min(sA[0], sB[0]), Math.max(sA[0], sB[0])]);
+  const ys = uniq([snapV((a[1] + b[1]) / 2), sA[1], sB[1], Math.min(sA[1], sB[1]), Math.max(sA[1], sB[1])]);
+  const cands = [[a, b], [a, [b[0], a[1]], b], [a, [a[0], b[1]], b]];
+  for (const m of xs) cands.push([a, [m, a[1]], [m, b[1]], b]);
+  for (const m of ys) cands.push([a, [a[0], m], [b[0], m], b]);
+  for (const mx of xs) for (const my of ys) cands.push([a, [a[0], my], [mx, my], [mx, b[1]], b], [a, [mx, a[1]], [mx, my], [b[0], my], b]);
+  const sg = v => Math.sign(v);
+  const pen = (e, v) => {   // v: Laufrichtung der Leitung vom Anschluss weg
+    if (!e) return 0;
+    if (!isDir(e)) return (v[0] ? 'H' : 'V') === e ? 0 : 300;
+    if (v[0] === e[0] && v[1] === e[1]) return 0;
+    return v[0] === -e[0] && v[1] === -e[1] ? 5000 : 800;
+  };
+  const pref = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'H' : 'V';
+  const seen = new Set(), scored = [];
+  for (const c of cands) {
+    const pl = cleanPts(c);
+    if (pl.length < 2 || pl.some((q, i) => i && q[0] !== pl[i - 1][0] && q[1] !== pl[i - 1][1])) continue;
+    const k = pl.map(q => q.join(',')).join(' ');
+    if (seen.has(k)) continue; seen.add(k);
+    const f = pl[1], l = pl[pl.length - 2];
+    const v0 = [sg(f[0] - a[0]), sg(f[1] - a[1])], v1 = [sg(l[0] - b[0]), sg(l[1] - b[1])];
+    let len = 0; for (let i = 1; i < pl.length; i++) len += Math.abs(pl[i][0] - pl[i - 1][0]) + Math.abs(pl[i][1] - pl[i - 1][1]);
+    const ax0 = v0[0] ? 'H' : 'V';
+    scored.push({ pl, ax0, cost: pen(ea, v0) + pen(eb, v1) + 40 * (pl.length - 2) + 0.5 * len + (ax0 === pref ? 0 : 0.1) });
+  }
+  scored.sort((p, q) => p.cost - q.cost);
+  if (!scored.length) return [a, [b[0], a[1]], b];
+  if (flip) { const o = scored.find(q => q.ax0 !== scored[0].ax0); if (o) return o.pl; }
+  return scored[0].pl;
 }
 function fixEnd(pts, idx, pos) {
   const n = pts.length, last = n - 1;
   if (n === 2) {
     const a = idx === 0 ? pos : pts[0], b = idx === 0 ? pts[1] : pos;
-    return cleanPts(route(a, b, axisAt(a), axisAt(b), false));
+    return cleanPts(route(a, b, dirAt(a), dirAt(b), false));
   }
   const out = pts.map(p => p.slice());
   out[idx] = pos.slice();
@@ -1020,7 +1058,20 @@ function fixEnd(pts, idx, pos) {
       out.splice(last, 0, ax === 'H' ? [a[0], b[1]] : [b[0], a[1]]);
     }
   }
-  return cleanPts(out);
+  /* läuft die Leitung jetzt von der falschen Seite in den Anschluss, das Ende neu führen */
+  let res = cleanPts(out);
+  const dr = dirAt(pos);
+  if (dr && res.length > 2) {
+    const nb = res[idx === 0 ? 1 : res.length - 2];
+    if (Math.sign(nb[0] - pos[0]) !== dr[0] || Math.sign(nb[1] - pos[1]) !== dr[1]) {
+      const k = idx === 0 ? Math.min(2, res.length - 1) : Math.max(res.length - 3, 0), anc = res[k];
+      const pre = idx === 0 ? null : res[k - 1], post = idx === 0 ? res[k + 1] : null;
+      const axAnc = (q => q ? (q[1] === anc[1] ? 'V' : 'H') : null)(idx === 0 ? post : pre);
+      if (idx === 0) res = cleanPts(route(pos, anc, dr, k === res.length - 1 ? dirAt(anc) : axAnc).concat(res.slice(k + 1)));
+      else res = cleanPts(res.slice(0, k).concat(route(anc, pos, k === 0 ? dirAt(anc) : axAnc, dr)));
+    }
+  }
+  return res;
 }
 /* Anschlüsse merken, bevor Bauteile bewegt/gedreht werden */
 function captureAtt(compIds) {
@@ -1175,9 +1226,9 @@ function wirePreview() {
 function routeNow() {
   const n = wiring.pts.length, last = wiring.pts[n - 1];
   let axA = null;
-  if (n === 1) axA = axisAt(last);
+  if (n === 1) axA = dirAt(last);
   else { const p = wiring.pts[n - 2]; axA = (p[1] === last[1]) ? 'V' : 'H'; }
-  return route(last, wiring.cur, axA, axisAt(wiring.cur), wiring.flip);
+  return route(last, wiring.cur, axA, dirAt(wiring.cur), wiring.flip);
 }
 function overlaySVG() {
   let s = '';
@@ -1474,6 +1525,8 @@ function onDown(e) {
     const lo = lc.lo || { dx: 0, dy: 0 };
     drag = { type: 'label', c: lc, start: p, o: { dx: lo.dx, dy: lo.dy }, moved: false }; render(); return;
   }
+  const ck = !multi && hitCorner(p, 8 / view.z);
+  if (ck) { sel = new Set([ck.w.id]); drag = { type: 'corner', w: ck.w, i: ck.i, start: p, base: clone(ck.w.pts), moved: false }; render(); return; }
   const c = hitComp(p);
   if (c) {
     if (multi) { if (sel.has(c.id)) sel.delete(c.id); else sel.add(c.id); }
@@ -1490,6 +1543,34 @@ function onDown(e) {
   if (!multi) sel = new Set();
   band = { x1: p.x, y1: p.y, x2: p.x, y2: p.y, multi };
   drag = { type: 'band' }; render();
+}
+/* Ecke (innerer Knickpunkt) einer Leitung unter dem Zeiger */
+function hitCorner(p, tol) {
+  for (let k = doc.wires.length - 1; k >= 0; k--) {
+    const w = doc.wires[k];
+    for (let i = 1; i < w.pts.length - 1; i++) if (Math.hypot(p.x - w.pts[i][0], p.y - w.pts[i][1]) <= tol) return { w, i };
+  }
+  return null;
+}
+/* Ecke i nach P verschieben: die Nachbarpunkte wandern mit, die Leitung bleibt rechtwinklig.
+   Die Enden bleiben, wo sie sind: Verlässt die Ecke die Linie des Endstücks, bleibt am Ende ein kurzes
+   Stück in der alten Richtung stehen, und dahinter entsteht ein neuer Knick. */
+function moveCorner(base, i, P) {
+  const pts = base.map(q => q.slice()), n = pts.length;
+  const wasH = (u, v) => base[u][1] === base[v][1];
+  /* Weg vom festen Ende q zur Ecke P (ohne q und P); h: Endstück war waagerecht */
+  const endWay = (q, h) => {
+    if (h ? P[1] === q[1] : P[0] === q[0]) return [];
+    const st = h ? [q[0] + 20 * Math.sign(base[i][0] - q[0]), q[1]] : [q[0], q[1] + 20 * Math.sign(base[i][1] - q[1])];
+    return [st, h ? [st[0], P[1]] : [P[0], st[1]]];
+  };
+  let after = [];
+  if (i + 1 === n - 1) after = endWay(pts[i + 1], wasH(i, i + 1)).reverse();
+  else if (wasH(i, i + 1)) pts[i + 1][1] = P[1]; else pts[i + 1][0] = P[0];
+  let before = [];
+  if (i - 1 === 0) before = endWay(pts[0], wasH(i - 1, i));
+  else if (wasH(i - 1, i)) pts[i - 1][1] = P[1]; else pts[i - 1][0] = P[0];
+  return pts.slice(0, i).concat(before, [P.slice()], after, pts.slice(i + 1));
 }
 function startMove(p) {
   const cs = selComps();
@@ -1524,7 +1605,7 @@ function updateHover(p) {
   }
   if (q) { const d = defOf(q.c); setStatus(`${q.c.label || (d && d.name) || ''} · Anschluss ${q.name}`); }
   else if (!hoverPinKey) setStatus();
-  svg.style.cursor = q ? 'crosshair' : (hitLabel(p) || hc) ? 'move' : (tool === 'wire' ? 'crosshair' : 'default');
+  svg.style.cursor = q ? 'crosshair' : (hitLabel(p) || hc || hitCorner(p, 8 / view.z)) ? 'move' : (tool === 'wire' ? 'crosshair' : 'default');
 }
 function dragMove(e, p) {
   switch (drag.type) {
@@ -1549,6 +1630,12 @@ function dragMove(e, p) {
       const n = clamp(Math.round((lx - 14) / 20), 1, 40);
       if (n !== (drag.c.len || 4)) { drag.c.len = n; drag.moved = true; render(); }
       break;
+    }
+    case 'corner': {
+      const P = [snapV(drag.base[drag.i][0] + p.x - drag.start.x), snapV(drag.base[drag.i][1] + p.y - drag.start.y)];
+      drag.moved = P[0] !== drag.base[drag.i][0] || P[1] !== drag.base[drag.i][1];
+      drag.w.pts = drag.moved ? moveCorner(drag.base, drag.i, P) : clone(drag.base);
+      render(); break;
     }
     case 'seg': {
       const base = clone(drag.base); let i = drag.seg;
@@ -1593,7 +1680,7 @@ function onUp(e) {
     }
     case 'move': if (d.moved) commit(); break;
     case 'label': case 'resize': if (d.moved) commit(); break;
-    case 'seg': d.w.pts = cleanPts(d.w.pts); if (d.moved) commit(); break;
+    case 'seg': case 'corner': d.w.pts = cleanPts(d.w.pts); if (d.moved) commit(); break;
   }
   render();
 }
